@@ -1,0 +1,41 @@
+{
+  "id": "semver-757",
+  "library": "npm/node-semver",
+  "issue": "https://github.com/npm/node-semver/issues/757",
+  "report": "../reports/semver-757.md",
+  "source": {
+    "repo": "https://github.com/npm/node-semver.git",
+    "commit": "efa4be6096c1f9b77d9d27d6132f6220c43b4e31"
+  },
+  "install": [
+    [
+      "npm",
+      "install",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund"
+    ]
+  ],
+  "setup": [],
+  "runner": "tap",
+  "testFile": "test/integration/repro-757.js",
+  "runTest": [
+    "node",
+    "test/integration/repro-757.js"
+  ],
+  "runSuite": [
+    "tap",
+    "--no-coverage",
+    "-R",
+    "tap"
+  ],
+  "sourcePaths": [
+    "classes/",
+    "functions/",
+    "internal/",
+    "ranges/",
+    "index.js"
+  ],
+  "testExample": "test/ranges/intersects.js",
+  "testHint": "CommonJS. Start with: 'use strict'; const t = require('tap'); then require the function from '../../', for example require('../../ranges/satisfies'). Make one assertion with t.equal(actual, expected) on a single value."
+}
