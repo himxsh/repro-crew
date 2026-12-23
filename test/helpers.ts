@@ -34,6 +34,7 @@ export interface TinyOptions {
   id?: string;
   setup?: string[][];
   source?: string;
+  install?: string[][];
 }
 
 /** Writes a tiny-lib target file whose install symlinks this project's node_modules. */
@@ -44,7 +45,7 @@ export function writeTinyTarget(dir: string, options: TinyOptions = {}): string 
     issue: "https://example.invalid/tiny-lib/issues/1",
     report: path.join(FIXTURE, "report.md"),
     source: { path: options.source ?? FIXTURE },
-    install: [["ln", "-s", path.join(PROJECT, "node_modules"), "node_modules"]],
+    install: options.install ?? [["ln", "-s", path.join(PROJECT, "node_modules"), "node_modules"]],
     setup: options.setup ?? [],
     runner: "mocha",
     testFile: "test/repro.test.js",
@@ -56,6 +57,21 @@ export function writeTinyTarget(dir: string, options: TinyOptions = {}): string 
   const file = path.join(dir, `${target.id}.json`);
   writeFileSync(file, JSON.stringify(target, null, 2));
   return file;
+}
+
+/**
+ * An install that builds a node_modules of its own: a copy of the project's packages for
+ * mocha (the sandbox blocks links back into the project), plus a fixed copy of the library under its own name, as libraries do for their tools.
+ */
+export function installedCopyInstall(dir: string, fixedSource: string): string[][] {
+  const stub = path.join(dir, "stub");
+  mkdirSync(stub, { recursive: true });
+  writeFileSync(path.join(stub, "package.json"), '{ "name": "tiny-lib", "version": "2.0.0", "type": "module" }\n');
+  writeFileSync(path.join(stub, "index.js"), fixedSource);
+  return [
+    ["cp", "-R", path.join(PROJECT, "node_modules"), "node_modules"],
+    ["cp", "-R", stub, "node_modules/tiny-lib"],
+  ];
 }
 
 export function goodProposal(
