@@ -1,0 +1,253 @@
+noise { before
+{
+  "stats": {
+    "suites": 1,
+    "tests": 8,
+    "passes": 1,
+    "pending": 1,
+    "failures": 6,
+    "start": "2026-12-23T11:45:12.265Z",
+    "end": "2026-12-23T11:45:12.270Z",
+    "duration": 5
+  },
+  "tests": [
+    {
+      "title": "num",
+      "fullTitle": "m num",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 1,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n4 !== 5\n\n    at Context.<anonymous> (file:///work/lib/test/mixed.mjs:3:46)\n    at process.processImmediate (node:internal/timers:574:21)",
+        "message": "Expected values to be strictly equal:\n\n4 !== 5\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "actual": "4",
+        "expected": "5",
+        "operator": "strictEqual",
+        "diff": "simple"
+      }
+    },
+    {
+      "title": "str",
+      "fullTitle": "m str",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 1,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'a' !== 'b'\n\n    at Context.<anonymous> (file:///work/lib/test/mixed.mjs:3:89)\n    at process.processImmediate (node:internal/timers:574:21)",
+        "message": "Expected values to be strictly equal:\n\n'a' !== 'b'\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "actual": "a",
+        "expected": "b",
+        "operator": "strictEqual",
+        "diff": "simple"
+      }
+    },
+    {
+      "title": "undef",
+      "fullTitle": "m undef",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 0,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\nundefined !== 1\n\n    at Context.<anonymous> (file:///work/lib/test/mixed.mjs:3:138)\n    at process.processImmediate (node:internal/timers:574:21)",
+        "message": "Expected values to be strictly equal:\n\nundefined !== 1\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "expected": 1,
+        "operator": "strictEqual",
+        "diff": "simple"
+      }
+    },
+    {
+      "title": "type",
+      "fullTitle": "m type",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 0,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'4' !== 4\n\n    at Context.<anonymous> (file:///work/lib/test/mixed.mjs:3:190)\n    at process.processImmediate (node:internal/timers:574:21)",
+        "message": "Expected values to be strictly equal:\n\n'4' !== 4\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "actual": "4",
+        "expected": 4,
+        "operator": "strictEqual",
+        "diff": "simple"
+      }
+    },
+    {
+      "title": "obj",
+      "fullTitle": "m obj",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 1,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ {\n+   'y-z': 'q',\n+   x: [\n+     3,\n+     1\n+   ]\n+ }\n- {}\n\n    at Context.<anonymous> (file:///work/lib/test/mixed.mjs:3:235)\n    at process.processImmediate (node:internal/timers:574:21)",
+        "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ {\n+   'y-z': 'q',\n+   x: [\n+     3,\n+     1\n+   ]\n+ }\n- {}\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "actual": "{\n  \"x\": [\n    3\n    1\n  ]\n  \"y-z\": \"q\"\n}",
+        "expected": "{}",
+        "operator": "deepStrictEqual",
+        "diff": "simple"
+      }
+    },
+    {
+      "title": "throws",
+      "fullTitle": "m throws",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 0,
+      "currentRetry": 0,
+      "err": {
+        "stack": "TypeError: Cannot read properties of null (reading 'foo')\n    at Context.<anonymous> (file:///work/lib/test/mixed.mjs:3:310)\n    at process.processImmediate (node:internal/timers:574:21)",
+        "message": "Cannot read properties of null (reading 'foo')"
+      }
+    },
+    {
+      "title": "skipped",
+      "fullTitle": "m skipped",
+      "file": "/work/lib/test/mixed.mjs",
+      "currentRetry": 0,
+      "err": {}
+    },
+    {
+      "title": "ok",
+      "fullTitle": "m ok",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 0,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    }
+  ],
+  "pending": [
+    {
+      "title": "skipped",
+      "fullTitle": "m skipped",
+      "file": "/work/lib/test/mixed.mjs",
+      "currentRetry": 0,
+      "err": {}
+    }
+  ],
+  "failures": [
+    {
+      "title": "num",
+      "fullTitle": "m num",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 1,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n4 !== 5\n\n    at Context.<anonymous> (file:///work/lib/test/mixed.mjs:3:46)\n    at process.processImmediate (node:internal/timers:574:21)",
+        "message": "Expected values to be strictly equal:\n\n4 !== 5\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "actual": "4",
+        "expected": "5",
+        "operator": "strictEqual",
+        "diff": "simple"
+      }
+    },
+    {
+      "title": "str",
+      "fullTitle": "m str",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 1,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'a' !== 'b'\n\n    at Context.<anonymous> (file:///work/lib/test/mixed.mjs:3:89)\n    at process.processImmediate (node:internal/timers:574:21)",
+        "message": "Expected values to be strictly equal:\n\n'a' !== 'b'\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "actual": "a",
+        "expected": "b",
+        "operator": "strictEqual",
+        "diff": "simple"
+      }
+    },
+    {
+      "title": "undef",
+      "fullTitle": "m undef",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 0,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\nundefined !== 1\n\n    at Context.<anonymous> (file:///work/lib/test/mixed.mjs:3:138)\n    at process.processImmediate (node:internal/timers:574:21)",
+        "message": "Expected values to be strictly equal:\n\nundefined !== 1\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "expected": 1,
+        "operator": "strictEqual",
+        "diff": "simple"
+      }
+    },
+    {
+      "title": "type",
+      "fullTitle": "m type",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 0,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'4' !== 4\n\n    at Context.<anonymous> (file:///work/lib/test/mixed.mjs:3:190)\n    at process.processImmediate (node:internal/timers:574:21)",
+        "message": "Expected values to be strictly equal:\n\n'4' !== 4\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "actual": "4",
+        "expected": 4,
+        "operator": "strictEqual",
+        "diff": "simple"
+      }
+    },
+    {
+      "title": "obj",
+      "fullTitle": "m obj",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 1,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ {\n+   'y-z': 'q',\n+   x: [\n+     3,\n+     1\n+   ]\n+ }\n- {}\n\n    at Context.<anonymous> (file:///work/lib/test/mixed.mjs:3:235)\n    at process.processImmediate (node:internal/timers:574:21)",
+        "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ {\n+   'y-z': 'q',\n+   x: [\n+     3,\n+     1\n+   ]\n+ }\n- {}\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "actual": "{\n  \"x\": [\n    3\n    1\n  ]\n  \"y-z\": \"q\"\n}",
+        "expected": "{}",
+        "operator": "deepStrictEqual",
+        "diff": "simple"
+      }
+    },
+    {
+      "title": "throws",
+      "fullTitle": "m throws",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 0,
+      "currentRetry": 0,
+      "err": {
+        "stack": "TypeError: Cannot read properties of null (reading 'foo')\n    at Context.<anonymous> (file:///work/lib/test/mixed.mjs:3:310)\n    at process.processImmediate (node:internal/timers:574:21)",
+        "message": "Cannot read properties of null (reading 'foo')"
+      }
+    }
+  ],
+  "passes": [
+    {
+      "title": "ok",
+      "fullTitle": "m ok",
+      "file": "/work/lib/test/mixed.mjs",
+      "duration": 0,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    }
+  ]
+}

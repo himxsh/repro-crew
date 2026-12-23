@@ -1,0 +1,50 @@
+{
+  "id": "validator-1870",
+  "library": "validatorjs/validator.js",
+  "issue": "https://github.com/validatorjs/validator.js/issues/1870",
+  "report": "../reports/validator-1870.md",
+  "source": {
+    "repo": "https://github.com/validatorjs/validator.js.git",
+    "commit": "d4e02eea6b1e831b01857214982b8389dc46bbc9"
+  },
+  "install": [
+    [
+      "npm",
+      "install",
+      "--ignore-scripts",
+      "--legacy-peer-deps",
+      "--no-audit",
+      "--no-fund"
+    ]
+  ],
+  "setup": [
+    [
+      "npm",
+      "run",
+      "build"
+    ]
+  ],
+  "runner": "mocha",
+  "testFile": "test/repro-1870.test.js",
+  "runTest": [
+    "mocha",
+    "--require",
+    "@babel/register",
+    "--reporter",
+    "json",
+    "test/repro-1870.test.js"
+  ],
+  "runSuite": [
+    "mocha",
+    "--require",
+    "@babel/register",
+    "--reporter",
+    "json",
+    "--recursive"
+  ],
+  "sourcePaths": [
+    "src/"
+  ],
+  "testExample": "test/util.test.js",
+  "testHint": "ES module syntax through Babel. Start with: import assert from 'assert'; import validator from '../src/index'; Use describe/it globals and assert.strictEqual."
+}

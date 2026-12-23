@@ -1,0 +1,45 @@
+{
+  "id": "yargs-367",
+  "library": "yargs/yargs-parser",
+  "issue": "https://github.com/yargs/yargs-parser/issues/367",
+  "report": "../reports/yargs-367.md",
+  "source": {
+    "repo": "https://github.com/yargs/yargs-parser.git",
+    "commit": "add38aafb96709e8eeecdc86b825419b3f1d5f96"
+  },
+  "install": [
+    [
+      "npm",
+      "ci",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund"
+    ]
+  ],
+  "setup": [
+    [
+      "tsc",
+      "-p",
+      "tsconfig.test.json"
+    ]
+  ],
+  "runner": "mocha",
+  "testFile": "test/repro-367.mjs",
+  "runTest": [
+    "mocha",
+    "--reporter",
+    "json",
+    "test/repro-367.mjs"
+  ],
+  "runSuite": [
+    "mocha",
+    "--reporter",
+    "json",
+    "test/*.mjs"
+  ],
+  "sourcePaths": [
+    "lib/"
+  ],
+  "testExample": "test/yargs-parser.mjs",
+  "testHint": "ES module. The library is TypeScript in lib/, compiled to build/ before each test run. Start with: import assert from 'node:assert'; import parser from '../build/lib/index.js'; Use describe/it globals and assert.strictEqual or assert.deepStrictEqual. The report may use the yargs package: call parser(argsArray, options) directly instead, with the shell's quoting already removed."
+}

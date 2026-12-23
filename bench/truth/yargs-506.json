@@ -1,0 +1,7 @@
+{
+  "fixCommit": "add38aafb96709e8eeecdc86b825419b3f1d5f96",
+  "fixMerged": "2026-10-10",
+  "testPaths": [
+    "test"
+  ]
+}

@@ -1,0 +1,35 @@
+TAP version 13
+# Subtest: outer
+    # Subtest: inner
+        not ok 1 - Cannot read properties of null (reading 'foo')
+          ---
+          stack: |
+            Test.<anonymous> (test/integration/thrown.js:2:52)
+          at:
+            line: 2
+            column: 52
+            file: test/integration/thrown.js
+            function: Test.<anonymous>
+          type: TypeError
+          tapCaught: testFunctionThrow
+          test: inner
+          source: >
+            const t = require('tap')
+          
+            t.test('outer', t => { t.test('inner', t => { null.foo; t.end() }); t.ok(true, 'fine'); t.end() })
+          
+            ---------------------------------------------------^
+          ...
+        
+        1..1
+        # failed 1 test
+    not ok 1 - inner # time=10.025ms
+    
+    ok 2 - fine
+    1..2
+    # failed 1 of 2 tests
+not ok 1 - outer # time=13.496ms
+
+1..1
+# failed 1 test
+# time=15.372ms

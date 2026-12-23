@@ -1,0 +1,9 @@
+TAP version 13
+# Subtest: a
+    ok 1 - should be equal
+    ok 2 - should be equal
+    1..2
+ok 1 - a # time=2.136ms
+
+1..1
+# time=3.907ms
