@@ -1,0 +1,17 @@
+# Working documents: every Markdown file in the project root except the README.
+# Reports inside runs/ are not affected, because they must be committed.
+/*.md
+!/README.md
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Generated
+node_modules/
+dist/
+.DS_Store
+
+# Downloaded libraries and throwaway copies
+work/

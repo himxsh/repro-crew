@@ -1,0 +1,26 @@
+{
+  "name": "repro-crew",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Turns a bug report into a failing test, then a checked fix.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "repro-crew": "src/cli.ts"
+  },
+  "scripts": {
+    "repro": "node src/cli.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "mocha": "^11.8.2",
+    "typescript": "^7.1.2"
+  }
+}
