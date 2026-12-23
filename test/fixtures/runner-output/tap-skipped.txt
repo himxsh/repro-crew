@@ -1,0 +1,22 @@
+TAP version 13
+ok 1 - s # SKIP
+ok 2 - todo # TODO
+ok 3 - x # SKIP why
+not ok 4 - y # TODO later
+  ---
+  at:
+    line: 2
+    column: 96
+    file: test/integration/skipped.js
+  source: >
+    const t = require('tap')
+  
+    t.test('s', { skip: true }, t => t.end()); t.test('todo'); t.ok(true, 'x', { skip: 'why' }); t.ok(false, 'y', { todo: 'later' })
+  
+    -----------------------------------------------------------------------------------------------^
+  ...
+
+1..4
+# todo: 2
+# skip: 2
+# time=9.038ms

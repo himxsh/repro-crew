@@ -1,0 +1,32 @@
+
+ Exception during run: Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/work/lib/nope.js' imported from /work/lib/test/import.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+    at moduleResolve (node:internal/modules/esm/resolve:846:10)
+    at defaultResolve (node:internal/modules/esm/resolve:973:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:752:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:772:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:810:56)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:651:27)
+    at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
+    at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17)
+    at new ModuleJobSync (node:internal/modules/esm/module_job:616:26)
+    at #getOrCreateModuleJobAfterResolve (node:internal/modules/esm/loader:622:11)
+    at afterResolve (node:internal/modules/esm/loader:658:52)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:664:12)
+    at node:internal/modules/esm/loader:683:32
+    at TracingChannel.tracePromise (node:diagnostics_channel:582:22)
+    at ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+    at defaultImportModuleDynamicallyForScript (node:internal/modules/esm/utils:229:31)
+    at importModuleDynamicallyCallback (node:internal/modules/esm/utils:275:12)
+    at exports.doImport (/work/lib/node_modules/mocha/lib/nodejs/esm-utils.cjs:37:43)
+    at formattedImport (/work/lib/node_modules/mocha/lib/nodejs/esm-utils.cjs:11:28)
+    at Object.requireModule [as requireOrImport] (/work/lib/node_modules/mocha/lib/nodejs/esm-utils.cjs:96:12)
+    at exports.loadFilesAsync (/work/lib/node_modules/mocha/lib/nodejs/esm-utils.cjs:175:34)
+    at Mocha.loadFilesAsync (/work/lib/node_modules/mocha/lib/mocha.cjs:443:19)
+    at singleRun (/work/lib/node_modules/mocha/lib/cli/run-helpers.cjs:174:15)
+    at exports.runMocha (/work/lib/node_modules/mocha/lib/cli/run-helpers.cjs:247:10)
+    at exports.handler (/work/lib/node_modules/mocha/lib/cli/run.cjs:143:11)
+    at runCommand (file:///work/lib/node_modules/mocha/lib/cli/cli.js:96:14) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///work/lib/nope.js'
+}

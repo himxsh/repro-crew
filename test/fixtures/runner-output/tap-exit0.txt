@@ -1,0 +1,26 @@
+TAP version 13
+# Subtest: a
+    not ok 1 - test unfinished
+      ---
+      stack: |
+        Object.<anonymous> (test/integration/exit0.js:2:3)
+      test: a
+      at:
+        line: 2
+        column: 3
+        file: test/integration/exit0.js
+        function: Object.<anonymous>
+      source: |
+        const t = require('tap')
+        t.test('a', t => { process.exit(0) })
+        --^
+      ...
+    
+    1..1
+    # failed 1 test
+not ok 1 - child test left in queue: t.test a
+1..0
+# test count(1) != plan(0)
+# failed 3 test
+# skip: 1
+# time=10.369ms
