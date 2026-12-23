@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
+import { redactPaths } from "./paths.ts";
 
 export type SpanKind = "step" | "agent" | "model" | "tool" | "check";
 
@@ -58,7 +59,8 @@ export function createTracer(file: string): Tracer {
         const record: TraceRecord = { id, parentId, kind, name, startedAt, ms: Date.now() - start, ok, attrs: merged };
         if (!ok) record.error = error instanceof Error ? error.message : String(error);
         try {
-          appendFileSync(file, `${JSON.stringify(record)}\n`);
+          // The trace is published too, so the home path and the folders never reach it.
+          appendFileSync(file, `${redactPaths(JSON.stringify(record))}\n`);
         } catch {
           // tracing must never break a run
         }
