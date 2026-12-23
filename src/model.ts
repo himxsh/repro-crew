@@ -116,7 +116,7 @@ function parseReply(body: Completion): Reply {
 }
 
 /** An empty variable is not a value: `REPRO_API_KEY=""` must not hide SIE_API_KEY. */
-function envValue(env: NodeJS.ProcessEnv, name: string): string | undefined {
+export function envValue(env: NodeJS.ProcessEnv, name: string): string | undefined {
   const value = env[name];
   return value === undefined || value === "" ? undefined : value;
 }

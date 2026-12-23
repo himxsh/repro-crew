@@ -48,7 +48,10 @@ function repairArgs(call: ToolCall): ToolCall {
 export async function runAgent(input: AgentInput): Promise<AgentResult> {
   const { name, tools, model, tracer, maxSteps } = input;
   const defs = tools.defs(input.toolNames);
-  const finish = input.toolNames.find((tool) => tool.startsWith("submit_")) ?? "the finishing tool";
+  const finishName = input.toolNames.find((tool) => tool.startsWith("submit_"));
+  const finish = finishName ?? "the finishing tool";
+  // On the last step only the finishing tool is offered, so the agent cannot keep reading.
+  const lastDefs = finishName === undefined ? defs : tools.defs([finishName]);
   const messages: Message[] = [
     { role: "system", content: input.system },
     { role: "user", content: input.user },
@@ -58,7 +61,7 @@ export async function runAgent(input: AgentInput): Promise<AgentResult> {
     let reminders = 0;
     for (let step = 1; step <= maxSteps; step++) {
       const result = await tracer.span("step", `${name} step ${step}`, { step }, async (): Promise<AgentResult | undefined> => {
-        const reply = await model.chat(messages, defs);
+        const reply = await model.chat(messages, step === maxSteps ? lastDefs : defs);
         const stored = reply.toolCalls.map(repairArgs);
         messages.push({
           role: "assistant",
@@ -75,6 +78,7 @@ export async function runAgent(input: AgentInput): Promise<AgentResult> {
             role: "user",
             content: `You did not call a tool. Use ${finish} to finish; do not reply with text alone.`,
           });
+          if (maxSteps - step === 3) messages.push({ role: "user", content: `3 steps left. Finish now with ${finish}.` });
           return undefined;
         }
         for (const call of reply.toolCalls) {
@@ -96,6 +100,8 @@ export async function runAgent(input: AgentInput): Promise<AgentResult> {
             return { ok: true, reason: `${call.function.name} was submitted.`, done: outcome.done, steps: step };
           }
         }
+        // After the tool results, never between an assistant tool call and its results.
+        if (maxSteps - step === 3) messages.push({ role: "user", content: `3 steps left. Finish now with ${finish}.` });
         return undefined;
       });
       if (result !== undefined) return result;
@@ -123,9 +129,13 @@ function reportBlock(report: string): string {
 
 const TRIAGE_SYSTEM = [
   "You triage one bug report about a library.",
-  "Use the read-only tools to look at the code.",
-  "Then call submit_triage once with the input the report shows, the value it expects, the value it gets, and the files that most likely hold the cause.",
-  "Do not invent details the report does not state.",
+  "Your job is to read the report, not to find or fix the cause.",
+  "At most 5 look-ups and then submit: name the files that most likely hold the cause, and stop.",
+  "Call submit_triage once with the input the report shows, the value it expects, the value it gets, and those files.",
+  "Do not invent details the report does not state; if the report implies the expected value, state it as implied.",
+  "isBug is false only when the report is not about wrong behaviour of this library's code, or gives no concrete input.",
+  "An old, short or informal report is still a bug report.",
+  "The code may already behave differently from the report; that is not a reason for isBug false.",
 ].join(" ");
 
 export async function triage(args: TriageArgs): Promise<AgentResult> {

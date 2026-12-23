@@ -65,6 +65,7 @@ interface ScriptedModel {
       content: string | null;
       tool_calls?: { function: { name: string; arguments: string } }[];
     }[];
+    tools?: { function: { name: string } }[];
   }[];
   close: () => Promise<void>;
 }
@@ -279,6 +280,39 @@ test("running out of steps fails the agent", async () => {
     });
     assert.equal(result.ok, false);
     assert.match(result.reason, /all 2 steps/);
+  } finally {
+    await scripted.close();
+  }
+});
+
+test("runAgent: 3 steps left gets a reminder after the tool results, and the last step offers only the finishing tool", async () => {
+  const dir = makeWorkDir("agent-steps-left");
+  const ws = await workspace("steps-left");
+  const scripted = await scriptedModel(
+    [callReply("list_files", {}), callReply("list_files", {}), callReply("list_files", {}), callReply("list_files", {})],
+    dir,
+  );
+  try {
+    const result = await runAgent({
+      name: "triage",
+      system: "s",
+      user: "u",
+      tools: createTools({ ws, target }),
+      toolNames: TRIAGE_TOOLS,
+      model: scripted.model,
+      tracer: createTracer(path.join(dir, "trace.jsonl")),
+      maxSteps: 4,
+    });
+    assert.equal(result.ok, false);
+    // After step 1 of 4 the reminder follows the tool result, not the assistant call.
+    const second = scripted.requests[1]?.messages ?? [];
+    assert.equal(second.at(-2)?.role, "tool");
+    assert.equal(second.at(-1)?.role, "user");
+    assert.equal(second.at(-1)?.content, "3 steps left. Finish now with submit_triage.");
+    // The last step offers the finishing tool alone.
+    const last = scripted.requests[3]?.tools ?? [];
+    assert.deepEqual(last.map((def) => def.function.name), ["submit_triage"]);
+    assert.ok((scripted.requests[0]?.tools ?? []).length > 1);
   } finally {
     await scripted.close();
   }
