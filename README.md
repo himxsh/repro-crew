@@ -201,4 +201,4 @@ So 3 of 4 fixes pass the maintainers' tests. The full record of every run is in 
 - **An earlier trial, before the last changes,** fixed validator.js 1870 and node-semver 757, and both fixes passed. Both
   yargs-parser runs stopped because triage ran out of steps, which led to a change in that agent. In the trial, the node-semver fix was the same
   as the maintainers' fix. The agent did not open the installed copy that has it, but the model may have seen it in training.
-- These fixes became public between May and December 2026. Five bugs are too few for a general success rate.
+- These fixes became public between April and December 2026. Five bugs are too few for a general success rate.
