@@ -180,4 +180,25 @@ Written by DeepSeek V4.1 Flash on Superlinked SIE. Planned and reviewed with Cla
 
 ## Results
 
-TODO
+Five real bugs, run on December 23, 2026 with DeepSeek V4.1 Flash. The agents never saw the maintainers' tests.
+
+| Bug | Outcome | Maintainers' tests | Model cost |
+| --- | --- | --- | --- |
+| [yargs-parser 367](https://github.com/yargs/yargs-parser/issues/367) | fixed | pass | $0.09 |
+| [node-semver 757](https://github.com/npm/node-semver/issues/757) | fixed, after being killed and restarted | pass | $0.45 |
+| [validator.js 1870](https://github.com/validatorjs/validator.js/issues/1870) | fixed | pass | $0.02 |
+| [validator.js 2383](https://github.com/validatorjs/validator.js/issues/2383) | fixed | **fail** | $0.08 |
+| [yargs-parser 193](https://github.com/yargs/yargs-parser/issues/193) | refused | not scored | $0.74 |
+
+So 3 of 4 fixes pass the maintainers' tests. The full record of every run is in `runs/`.
+
+- **validator.js 2383 is a miss.** Our fix rejects dots, which is all the report asks for. The maintainers
+  also banned other characters. Their fix breaks one of the library's older tests, so `check-bench` fails for this bug.
+- **yargs-parser 193 was refused on purpose.** The frozen code no longer gives the wrong value in the 2019 report,
+  so no test could match it. The bug itself is still there in another form, and Repro Crew does not go looking for it.
+- **node-semver 757:** the process was killed during the fix. The restart skipped the finished steps.
+- **yargs-parser 193** also hit a model outage. The run paused, and the same command resumed it.
+- **An earlier trial, before the last changes,** fixed validator.js 1870 and node-semver 757, and both fixes passed. Both
+  yargs-parser runs stopped because triage ran out of steps, which led to a change in that agent. In the trial, the node-semver fix was the same
+  as the maintainers' fix. The agent did not open the installed copy that has it, but the model may have seen it in training.
+- These fixes became public between May and December 2026. Five bugs are too few for a general success rate.
