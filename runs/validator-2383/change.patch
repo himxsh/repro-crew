@@ -1,0 +1,12 @@
+diff --git a/src/lib/isSlug.js b/src/lib/isSlug.js
+index 28b872a..38ef002 100644
+--- a/src/lib/isSlug.js
++++ b/src/lib/isSlug.js
+@@ -1,6 +1,6 @@
+ import assertString from './util/assertString';
+ 
+-let charsetRegex = /^[^\s-_](?!.*?[-_]{2,})[a-z0-9-\\][^\s]*[^-_\s]$/;
++let charsetRegex = /^[^\s-_.](?!.*?[-_]{2,})[a-z0-9-\\][^\s.]*[^-_\s.]$/;
+ 
+ export default function isSlug(str) {
+   assertString(str);

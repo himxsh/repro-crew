@@ -1,0 +1,13 @@
+diff --git a/src/index.js b/src/index.js
+index 3700cbd..55879c1 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -124,6 +124,8 @@ import isWhitelisted from './lib/isWhitelisted';
+ 
+ import normalizeEmail from './lib/normalizeEmail';
+ 
++import toString from './lib/util/toString';
++
+ import isSlug from './lib/isSlug';
+ import isLicensePlate from './lib/isLicensePlate';
+ import isStrongPassword from './lib/isStrongPassword';

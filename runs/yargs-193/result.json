@@ -1,0 +1,262 @@
+{
+  "id": "yargs-193",
+  "targetFile": "bench/targets/yargs-193.json",
+  "commit": "495259fb3d3af0bed01daac5136eb76461dfb709",
+  "outcome": "refused",
+  "reason": "No reproduction test passed the check in 3 attempts.",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "attempts": {
+    "reproduce": [
+      {
+        "n": 1,
+        "startedAt": "2026-12-23T16:47:49.122Z",
+        "ms": 18596,
+        "agent": {
+          "ok": true,
+          "reason": "submit_reproduction was submitted.",
+          "steps": 6
+        },
+        "proposal": {
+          "kind": "reproduce",
+          "content": "/* global describe, it */\n\nimport assert from 'node:assert';\nimport parser from '../build/lib/index.js';\n\ndescribe('repro-193 empty array values', () => {\n  it('keeps empty array element values for -A=', () => {\n    const argv = parser(['-A=test1', '-A=', '-A=test3', '-A='], {\n      array: ['A'],\n    });\n    assert.deepStrictEqual(argv.A, ['test1', '', 'test3', '']);\n  });\n});\n",
+          "quote": "[ 'test1', 'test3' ]",
+          "wrongValue": "[ 'test1', 'test3' ]",
+          "wrongKind": "value",
+          "changedFiles": [
+            "test/repro-193.mjs"
+          ]
+        },
+        "verdict": {
+          "ok": false,
+          "reason": "The test failed with actual \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\", but the report says the wrong value is \"[ 'test1', 'test3' ]\".",
+          "evidence": {
+            "runs": [
+              {
+                "exitCode": 1,
+                "timedOut": false,
+                "passes": 0,
+                "pending": 0,
+                "failures": [
+                  {
+                    "title": "keeps empty array element values for -A=",
+                    "errorName": "AssertionError",
+                    "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n",
+                    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+                    "actual": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n]",
+                    "expected": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n  \"\"\n]"
+                  }
+                ],
+                "output": "-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"keeps empty array element values for -A=\",\n      \"fullTitle\": \"repro-193 empty array values keeps empty array element values for -A=\",\n      \"file\": \"<work>/run/yargs-193/checks/repro/test/repro-193.mjs\",\n      \"duration\": 3,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+              },
+              {
+                "exitCode": 1,
+                "timedOut": false,
+                "passes": 0,
+                "pending": 0,
+                "failures": [
+                  {
+                    "title": "keeps empty array element values for -A=",
+                    "errorName": "AssertionError",
+                    "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n",
+                    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+                    "actual": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n]",
+                    "expected": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n  \"\"\n]"
+                  }
+                ],
+                "output": "-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"keeps empty array element values for -A=\",\n      \"fullTitle\": \"repro-193 empty array values keeps empty array element values for -A=\",\n      \"file\": \"<work>/run/yargs-193/checks/repro/test/repro-193.mjs\",\n      \"duration\": 3,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+              },
+              {
+                "exitCode": 1,
+                "timedOut": false,
+                "passes": 0,
+                "pending": 0,
+                "failures": [
+                  {
+                    "title": "keeps empty array element values for -A=",
+                    "errorName": "AssertionError",
+                    "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n",
+                    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+                    "actual": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n]",
+                    "expected": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n  \"\"\n]"
+                  }
+                ],
+                "output": "-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"keeps empty array element values for -A=\",\n      \"fullTitle\": \"repro-193 empty array values keeps empty array element values for -A=\",\n      \"file\": \"<work>/run/yargs-193/checks/repro/test/repro-193.mjs\",\n      \"duration\": 4,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "n": 2,
+        "startedAt": "2026-12-23T16:57:24.441Z",
+        "ms": 261822,
+        "agent": {
+          "ok": true,
+          "reason": "submit_reproduction was submitted.",
+          "steps": 30
+        },
+        "proposal": {
+          "kind": "reproduce",
+          "content": "/* global describe, it */\n\nimport assert from 'node:assert';\nimport parser from '../build/lib/index.js';\n\ndescribe('repro-193 empty array values', () => {\n  it('keeps empty array element values for -A=', () => {\n    const argv = parser(['-A=test1', '-A=', '-A=test3', '-A='], {\n      array: ['A'],\n    });\n    assert.deepStrictEqual(argv.A, ['test1', '', 'test3', '']);\n  });\n});\n",
+          "quote": "[ 'test1', 'test3' ]",
+          "wrongValue": "[ 'test1', 'test3' ]",
+          "wrongKind": "value",
+          "changedFiles": [
+            "test/repro-193.mjs"
+          ]
+        },
+        "verdict": {
+          "ok": false,
+          "reason": "The test failed with actual \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\", but the report says the wrong value is \"[ 'test1', 'test3' ]\".",
+          "evidence": {
+            "runs": [
+              {
+                "exitCode": 1,
+                "timedOut": false,
+                "passes": 0,
+                "pending": 0,
+                "failures": [
+                  {
+                    "title": "keeps empty array element values for -A=",
+                    "errorName": "AssertionError",
+                    "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n",
+                    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+                    "actual": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n]",
+                    "expected": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n  \"\"\n]"
+                  }
+                ],
+                "output": "-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"keeps empty array element values for -A=\",\n      \"fullTitle\": \"repro-193 empty array values keeps empty array element values for -A=\",\n      \"file\": \"<work>/run/yargs-193/checks/repro/test/repro-193.mjs\",\n      \"duration\": 3,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+              },
+              {
+                "exitCode": 1,
+                "timedOut": false,
+                "passes": 0,
+                "pending": 0,
+                "failures": [
+                  {
+                    "title": "keeps empty array element values for -A=",
+                    "errorName": "AssertionError",
+                    "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n",
+                    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+                    "actual": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n]",
+                    "expected": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n  \"\"\n]"
+                  }
+                ],
+                "output": "-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"keeps empty array element values for -A=\",\n      \"fullTitle\": \"repro-193 empty array values keeps empty array element values for -A=\",\n      \"file\": \"<work>/run/yargs-193/checks/repro/test/repro-193.mjs\",\n      \"duration\": 3,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+              },
+              {
+                "exitCode": 1,
+                "timedOut": false,
+                "passes": 0,
+                "pending": 0,
+                "failures": [
+                  {
+                    "title": "keeps empty array element values for -A=",
+                    "errorName": "AssertionError",
+                    "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n",
+                    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+                    "actual": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n]",
+                    "expected": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n  \"\"\n]"
+                  }
+                ],
+                "output": "-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"keeps empty array element values for -A=\",\n      \"fullTitle\": \"repro-193 empty array values keeps empty array element values for -A=\",\n      \"file\": \"<work>/run/yargs-193/checks/repro/test/repro-193.mjs\",\n      \"duration\": 3,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "n": 3,
+        "startedAt": "2026-12-23T17:01:46.280Z",
+        "ms": 245837,
+        "agent": {
+          "ok": true,
+          "reason": "submit_reproduction was submitted.",
+          "steps": 30
+        },
+        "proposal": {
+          "kind": "reproduce",
+          "content": "/* global describe, it */\n\nimport assert from 'node:assert';\nimport parser from '../build/lib/index.js';\n\ndescribe('repro-193 empty array values', () => {\n  it('keeps empty array element values supplied with -A=', () => {\n    const argv = parser(['-A=test1', '-A=', '-A=test3', '-A='], {\n      array: ['A'],\n    });\n    assert.deepStrictEqual(argv.A, ['test1', '', 'test3', '']);\n  });\n});\n",
+          "quote": "[ 'test1', 'test3' ]",
+          "wrongValue": "[ 'test1', 'test3' ]",
+          "wrongKind": "value",
+          "changedFiles": [
+            "test/repro-193.mjs"
+          ]
+        },
+        "verdict": {
+          "ok": false,
+          "reason": "The test failed with actual \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\", but the report says the wrong value is \"[ 'test1', 'test3' ]\".",
+          "evidence": {
+            "runs": [
+              {
+                "exitCode": 1,
+                "timedOut": false,
+                "passes": 0,
+                "pending": 0,
+                "failures": [
+                  {
+                    "title": "keeps empty array element values supplied with -A=",
+                    "errorName": "AssertionError",
+                    "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n",
+                    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+                    "actual": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n]",
+                    "expected": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n  \"\"\n]"
+                  }
+                ],
+                "output": "expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"keeps empty array element values supplied with -A=\",\n      \"fullTitle\": \"repro-193 empty array values keeps empty array element values supplied with -A=\",\n      \"file\": \"<work>/run/yargs-193/checks/repro/test/repro-193.mjs\",\n      \"duration\": 3,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+              },
+              {
+                "exitCode": 1,
+                "timedOut": false,
+                "passes": 0,
+                "pending": 0,
+                "failures": [
+                  {
+                    "title": "keeps empty array element values supplied with -A=",
+                    "errorName": "AssertionError",
+                    "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n",
+                    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+                    "actual": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n]",
+                    "expected": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n  \"\"\n]"
+                  }
+                ],
+                "output": "expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"keeps empty array element values supplied with -A=\",\n      \"fullTitle\": \"repro-193 empty array values keeps empty array element values supplied with -A=\",\n      \"file\": \"<work>/run/yargs-193/checks/repro/test/repro-193.mjs\",\n      \"duration\": 3,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+              },
+              {
+                "exitCode": 1,
+                "timedOut": false,
+                "passes": 0,
+                "pending": 0,
+                "failures": [
+                  {
+                    "title": "keeps empty array element values supplied with -A=",
+                    "errorName": "AssertionError",
+                    "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n",
+                    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'test1',\n    '',\n    'test3',\n-   ''\n  ]\n\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+                    "actual": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n]",
+                    "expected": "[\n  \"test1\"\n  \"\"\n  \"test3\"\n  \"\"\n]"
+                  }
+                ],
+                "output": "expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"keeps empty array element values supplied with -A=\",\n      \"fullTitle\": \"repro-193 empty array values keeps empty array element values supplied with -A=\",\n      \"file\": \"<work>/run/yargs-193/checks/repro/test/repro-193.mjs\",\n      \"duration\": 3,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-193/checks/repro/test/repro-193.mjs:11:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly deep-equal:\\n+ actual - expected\\n\\n  [\\n    'test1',\\n    '',\\n    'test3',\\n-   ''\\n  ]\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n]\",\n        \"expected\": \"[\\n  \\\"test1\\\"\\n  \\\"\\\"\\n  \\\"test3\\\"\\n  \\\"\\\"\\n]\",\n        \"operator\": \"deepStrictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "fix": []
+  },
+  "changedFiles": [],
+  "flags": [],
+  "costUsd": 0.7439199999999999,
+  "tokens": {
+    "prompt": 1728329,
+    "completion": 187462,
+    "total": 1915791
+  },
+  "startedAt": "2026-12-23T16:47:32.135Z",
+  "finishedAt": "2026-12-23T17:05:52.133Z",
+  "resumed": 1,
+  "merged": false
+}

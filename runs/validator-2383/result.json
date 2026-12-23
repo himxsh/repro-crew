@@ -1,0 +1,163 @@
+{
+  "id": "validator-2383",
+  "targetFile": "bench/targets/validator-2383.json",
+  "commit": "2758f7029798df0361ace21143e7169eeb22df88",
+  "outcome": "fixed",
+  "reason": "Both checks passed; the fix waits for a person's approval.",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "attempts": {
+    "reproduce": [
+      {
+        "n": 1,
+        "startedAt": "2026-12-23T16:49:09.133Z",
+        "ms": 28965,
+        "agent": {
+          "ok": true,
+          "reason": "submit_reproduction was submitted.",
+          "steps": 6
+        },
+        "proposal": {
+          "kind": "reproduce",
+          "content": "import assert from 'assert';\nimport validator from '../src/index';\n\ndescribe('repro-2383 isSlug with dots', () => {\n  it('should treat dots consistently in isSlug', () => {\n    assert.strictEqual(validator.isSlug('slug.is.cool'), false);\n  });\n});\n",
+          "quote": "> isSlug('slug.is.cool')\ntrue",
+          "wrongValue": "true",
+          "wrongKind": "value",
+          "changedFiles": [
+            "test/repro-2383.test.js"
+          ]
+        },
+        "verdict": {
+          "ok": true,
+          "reason": "The reproduction test was accepted.",
+          "evidence": {
+            "failure": {
+              "title": "should treat dots consistently in isSlug",
+              "errorName": "AssertionError",
+              "message": "Expected values to be strictly equal:\n\ntrue !== false\n",
+              "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\ntrue !== false\n\n    at Context.<anonymous> (test/repro-2383.test.js:6:12)\n    at processImmediate (node:internal/timers:574:21)",
+              "actual": "true",
+              "expected": "false"
+            },
+            "testSha256": "8a6871f3069b18748e69df66393838b3281d77ded265747b90400c59a64279ef",
+            "runs": [
+              {
+                "exitCode": 1,
+                "timedOut": false,
+                "passes": 0,
+                "pending": 0,
+                "failures": [
+                  {
+                    "title": "should treat dots consistently in isSlug",
+                    "errorName": "AssertionError",
+                    "message": "Expected values to be strictly equal:\n\ntrue !== false\n",
+                    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\ntrue !== false\n\n    at Context.<anonymous> (test/repro-2383.test.js:6:12)\n    at processImmediate (node:internal/timers:574:21)",
+                    "actual": "true",
+                    "expected": "false"
+                  }
+                ],
+                "output": "{\n  \"stats\": {\n    \"suites\": 1,\n    \"tests\": 1,\n    \"passes\": 0,\n    \"pending\": 0,\n    \"failures\": 1,\n    \"start\": \"2026-12-23T16:49:35.310Z\",\n    \"end\": \"2026-12-23T16:49:35.314Z\",\n    \"duration\": 4\n  },\n  \"tests\": [\n    {\n      \"title\": \"should treat dots consistently in isSlug\",\n      \"fullTitle\": \"repro-2383 isSlug with dots should treat dots consistently in isSlug\",\n      \"duration\": 1,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\ntrue !== false\\n\\n    at Context.<anonymous> (test/repro-2383.test.js:6:12)\\n    at processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly equal:\\n\\ntrue !== false\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"true\",\n        \"expected\": \"false\",\n        \"operator\": \"strictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"should treat dots consistently in isSlug\",\n      \"fullTitle\": \"repro-2383 isSlug with dots should treat dots consistently in isSlug\",\n      \"duration\": 1,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\ntrue !== false\\n\\n    at Context.<anonymous> (test/repro-2383.test.js:6:12)\\n    at processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly equal:\\n\\ntrue !== false\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"true\",\n        \"expected\": \"false\",\n        \"operator\": \"strictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+              },
+              {
+                "exitCode": 1,
+                "timedOut": false,
+                "passes": 0,
+                "pending": 0,
+                "failures": [
+                  {
+                    "title": "should treat dots consistently in isSlug",
+                    "errorName": "AssertionError",
+                    "message": "Expected values to be strictly equal:\n\ntrue !== false\n",
+                    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\ntrue !== false\n\n    at Context.<anonymous> (test/repro-2383.test.js:6:12)\n    at processImmediate (node:internal/timers:574:21)",
+                    "actual": "true",
+                    "expected": "false"
+                  }
+                ],
+                "output": "{\n  \"stats\": {\n    \"suites\": 1,\n    \"tests\": 1,\n    \"passes\": 0,\n    \"pending\": 0,\n    \"failures\": 1,\n    \"start\": \"2026-12-23T16:49:36.602Z\",\n    \"end\": \"2026-12-23T16:49:36.606Z\",\n    \"duration\": 4\n  },\n  \"tests\": [\n    {\n      \"title\": \"should treat dots consistently in isSlug\",\n      \"fullTitle\": \"repro-2383 isSlug with dots should treat dots consistently in isSlug\",\n      \"duration\": 1,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\ntrue !== false\\n\\n    at Context.<anonymous> (test/repro-2383.test.js:6:12)\\n    at processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly equal:\\n\\ntrue !== false\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"true\",\n        \"expected\": \"false\",\n        \"operator\": \"strictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"should treat dots consistently in isSlug\",\n      \"fullTitle\": \"repro-2383 isSlug with dots should treat dots consistently in isSlug\",\n      \"duration\": 1,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\ntrue !== false\\n\\n    at Context.<anonymous> (test/repro-2383.test.js:6:12)\\n    at processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly equal:\\n\\ntrue !== false\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"true\",\n        \"expected\": \"false\",\n        \"operator\": \"strictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+              },
+              {
+                "exitCode": 1,
+                "timedOut": false,
+                "passes": 0,
+                "pending": 0,
+                "failures": [
+                  {
+                    "title": "should treat dots consistently in isSlug",
+                    "errorName": "AssertionError",
+                    "message": "Expected values to be strictly equal:\n\ntrue !== false\n",
+                    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\ntrue !== false\n\n    at Context.<anonymous> (test/repro-2383.test.js:6:12)\n    at processImmediate (node:internal/timers:574:21)",
+                    "actual": "true",
+                    "expected": "false"
+                  }
+                ],
+                "output": "{\n  \"stats\": {\n    \"suites\": 1,\n    \"tests\": 1,\n    \"passes\": 0,\n    \"pending\": 0,\n    \"failures\": 1,\n    \"start\": \"2026-12-23T16:49:37.886Z\",\n    \"end\": \"2026-12-23T16:49:37.891Z\",\n    \"duration\": 5\n  },\n  \"tests\": [\n    {\n      \"title\": \"should treat dots consistently in isSlug\",\n      \"fullTitle\": \"repro-2383 isSlug with dots should treat dots consistently in isSlug\",\n      \"duration\": 2,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\ntrue !== false\\n\\n    at Context.<anonymous> (test/repro-2383.test.js:6:12)\\n    at processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly equal:\\n\\ntrue !== false\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"true\",\n        \"expected\": \"false\",\n        \"operator\": \"strictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"should treat dots consistently in isSlug\",\n      \"fullTitle\": \"repro-2383 isSlug with dots should treat dots consistently in isSlug\",\n      \"duration\": 2,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\ntrue !== false\\n\\n    at Context.<anonymous> (test/repro-2383.test.js:6:12)\\n    at processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly equal:\\n\\ntrue !== false\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": \"true\",\n        \"expected\": \"false\",\n        \"operator\": \"strictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+              }
+            ],
+            "flags": []
+          }
+        }
+      }
+    ],
+    "fix": [
+      {
+        "n": 1,
+        "startedAt": "2026-12-23T16:49:38.114Z",
+        "ms": 198126,
+        "agent": {
+          "ok": true,
+          "reason": "submit_fix was submitted.",
+          "steps": 17
+        },
+        "proposal": {
+          "kind": "fix",
+          "patch": "diff --git a/src/lib/isSlug.js b/src/lib/isSlug.js\nindex 28b872a..38ef002 100644\n--- a/src/lib/isSlug.js\n+++ b/src/lib/isSlug.js\n@@ -1,6 +1,6 @@\n import assertString from './util/assertString';\n \n-let charsetRegex = /^[^\\s-_](?!.*?[-_]{2,})[a-z0-9-\\\\][^\\s]*[^-_\\s]$/;\n+let charsetRegex = /^[^\\s-_.](?!.*?[-_]{2,})[a-z0-9-\\\\][^\\s.]*[^-_\\s.]$/;\n \n export default function isSlug(str) {\n   assertString(str);\n",
+          "changedFiles": [
+            "src/lib/isSlug.js"
+          ],
+          "summary": "In src/lib/isSlug.js, the charset regex only constrained the second character ([a-z0-9-\\\\]) and used a permissive [^\\s]* for the rest, so a \".\" was rejected only when it appeared at index 1 ('i.am.not.a.slug') but accepted anywhere else ('slug.is.cool'). The regex now disallows \".\" in every position (first char class, middle, and final char class), so dot-containing strings are consistently not slugs while all other previously accepted characters keep working."
+        },
+        "verdict": {
+          "ok": true,
+          "reason": "The fix was accepted.",
+          "evidence": {
+            "testSha256": "8a6871f3069b18748e69df66393838b3281d77ded265747b90400c59a64279ef",
+            "files": [
+              "src/lib/isSlug.js"
+            ],
+            "suitePasses": 319,
+            "baseSuitePasses": 318
+          }
+        }
+      }
+    ]
+  },
+  "changedFiles": [
+    "src/lib/isSlug.js"
+  ],
+  "flags": [],
+  "costUsd": 0.07723000000000001,
+  "tokens": {
+    "prompt": 134366,
+    "completion": 30644,
+    "total": 165010
+  },
+  "startedAt": "2026-12-23T16:47:32.100Z",
+  "finishedAt": "2026-12-23T16:52:56.273Z",
+  "resumed": 0,
+  "merged": false,
+  "test": {
+    "path": "test/repro-2383.test.js",
+    "content": "import assert from 'assert';\nimport validator from '../src/index';\n\ndescribe('repro-2383 isSlug with dots', () => {\n  it('should treat dots consistently in isSlug', () => {\n    assert.strictEqual(validator.isSlug('slug.is.cool'), false);\n  });\n});\n",
+    "sha256": "8a6871f3069b18748e69df66393838b3281d77ded265747b90400c59a64279ef"
+  },
+  "failure": {
+    "title": "should treat dots consistently in isSlug",
+    "errorName": "AssertionError",
+    "message": "Expected values to be strictly equal:\n\ntrue !== false\n",
+    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\ntrue !== false\n\n    at Context.<anonymous> (test/repro-2383.test.js:6:12)\n    at processImmediate (node:internal/timers:574:21)",
+    "actual": "true",
+    "expected": "false"
+  },
+  "patch": "diff --git a/src/lib/isSlug.js b/src/lib/isSlug.js\nindex 28b872a..38ef002 100644\n--- a/src/lib/isSlug.js\n+++ b/src/lib/isSlug.js\n@@ -1,6 +1,6 @@\n import assertString from './util/assertString';\n \n-let charsetRegex = /^[^\\s-_](?!.*?[-_]{2,})[a-z0-9-\\\\][^\\s]*[^-_\\s]$/;\n+let charsetRegex = /^[^\\s-_.](?!.*?[-_]{2,})[a-z0-9-\\\\][^\\s.]*[^-_\\s.]$/;\n \n export default function isSlug(str) {\n   assertString(str);\n",
+  "patchSha256": "83b3c036fe2be3277b3452e8e5832f7acacbc5f6d381ac97e45b45a4ccca6abc",
+  "approval": "pending"
+}

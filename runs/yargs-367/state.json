@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "id": "yargs-367",
+  "targetFile": "bench/targets/yargs-367.json",
+  "targetHash": "b792e56a39b76cc1067e1084caebc3c6aa3075fb90ab0f139eeb3b50186c4a65",
+  "startedAt": "2026-12-23T16:47:32.091Z",
+  "updatedAt": "2026-12-23T16:49:25.898Z",
+  "resumed": 0,
+  "reproduce": [
+    {
+      "n": 1,
+      "startedAt": "2026-12-23T16:47:42.467Z",
+      "ms": 17017,
+      "agent": {
+        "ok": true,
+        "reason": "submit_reproduction was submitted.",
+        "steps": 6
+      },
+      "proposal": {
+        "kind": "reproduce",
+        "content": "/* global describe, it */\n\nimport assert from 'node:assert'\nimport parser from '../build/lib/index.js'\n\ndescribe('short option with = and empty value', function () {\n  it('should set the option and its alias to an empty string for \"-o=\"', function () {\n    const argv = parser(['-o='], {\n      alias: {o: ['opt']}\n    })\n\n    assert.strictEqual(argv.o, '')\n  })\n})\n",
+        "quote": "$ node yargs.js -o=\"\"\n{ _: [], o: true, opt: true, '=': true, '$0': 'yargs.js' }",
+        "wrongValue": "true",
+        "wrongKind": "value",
+        "changedFiles": [
+          "test/repro-367.mjs"
+        ]
+      },
+      "verdict": {
+        "ok": true,
+        "reason": "The reproduction test was accepted.",
+        "evidence": {
+          "failure": {
+            "title": "should set the option and its alias to an empty string for \"-o=\"",
+            "errorName": "AssertionError",
+            "message": "Expected values to be strictly equal:\n\ntrue !== ''\n",
+            "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\ntrue !== ''\n\n    at Context.<anonymous> (file://<work>/run/yargs-367/checks/repro/test/repro-367.mjs:12:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+            "actual": "true",
+            "expected": "\"\""
+          },
+          "testSha256": "fc33920a95300c9e1306b9ca07baf9eeb1f20cb851e802facec4f4787a44979d",
+          "runs": [
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "passes": 0,
+              "pending": 0,
+              "failures": [
+                {
+                  "title": "should set the option and its alias to an empty string for \"-o=\"",
+                  "errorName": "AssertionError",
+                  "message": "Expected values to be strictly equal:\n\ntrue !== ''\n",
+                  "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\ntrue !== ''\n\n    at Context.<anonymous> (file://<work>/run/yargs-367/checks/repro/test/repro-367.mjs:12:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+                  "actual": "true",
+                  "expected": "\"\""
+                }
+              ],
+              "output": "lTitle\": \"short option with = and empty value should set the option and its alias to an empty string for \\\"-o=\\\"\",\n      \"file\": \"<work>/run/yargs-367/checks/repro/test/repro-367.mjs\",\n      \"duration\": 3,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\ntrue !== ''\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-367/checks/repro/test/repro-367.mjs:12:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly equal:\\n\\ntrue !== ''\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": true,\n        \"expected\": \"\",\n        \"operator\": \"strictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"should set the option and its alias to an empty string for \\\"-o=\\\"\",\n      \"fullTitle\": \"short option with = and empty value should set the option and its alias to an empty string for \\\"-o=\\\"\",\n      \"file\": \"<work>/run/yargs-367/checks/repro/test/repro-367.mjs\",\n      \"duration\": 3,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\ntrue !== ''\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-367/checks/repro/test/repro-367.mjs:12:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly equal:\\n\\ntrue !== ''\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": true,\n        \"expected\": \"\",\n        \"operator\": \"strictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+            },
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "passes": 0,
+              "pending": 0,
+              "failures": [
+                {
+                  "title": "should set the option and its alias to an empty string for \"-o=\"",
+                  "errorName": "AssertionError",
+                  "message": "Expected values to be strictly equal:\n\ntrue !== ''\n",
+                  "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\ntrue !== ''\n\n    at Context.<anonymous> (file://<work>/run/yargs-367/checks/repro/test/repro-367.mjs:12:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+                  "actual": "true",
+                  "expected": "\"\""
+                }
+              ],
+              "output": "lTitle\": \"short option with = and empty value should set the option and its alias to an empty string for \\\"-o=\\\"\",\n      \"file\": \"<work>/run/yargs-367/checks/repro/test/repro-367.mjs\",\n      \"duration\": 2,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\ntrue !== ''\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-367/checks/repro/test/repro-367.mjs:12:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly equal:\\n\\ntrue !== ''\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": true,\n        \"expected\": \"\",\n        \"operator\": \"strictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"should set the option and its alias to an empty string for \\\"-o=\\\"\",\n      \"fullTitle\": \"short option with = and empty value should set the option and its alias to an empty string for \\\"-o=\\\"\",\n      \"file\": \"<work>/run/yargs-367/checks/repro/test/repro-367.mjs\",\n      \"duration\": 2,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\ntrue !== ''\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-367/checks/repro/test/repro-367.mjs:12:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly equal:\\n\\ntrue !== ''\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": true,\n        \"expected\": \"\",\n        \"operator\": \"strictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+            },
+            {
+              "exitCode": 1,
+              "timedOut": false,
+              "passes": 0,
+              "pending": 0,
+              "failures": [
+                {
+                  "title": "should set the option and its alias to an empty string for \"-o=\"",
+                  "errorName": "AssertionError",
+                  "message": "Expected values to be strictly equal:\n\ntrue !== ''\n",
+                  "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\ntrue !== ''\n\n    at Context.<anonymous> (file://<work>/run/yargs-367/checks/repro/test/repro-367.mjs:12:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+                  "actual": "true",
+                  "expected": "\"\""
+                }
+              ],
+              "output": "lTitle\": \"short option with = and empty value should set the option and its alias to an empty string for \\\"-o=\\\"\",\n      \"file\": \"<work>/run/yargs-367/checks/repro/test/repro-367.mjs\",\n      \"duration\": 3,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\ntrue !== ''\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-367/checks/repro/test/repro-367.mjs:12:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly equal:\\n\\ntrue !== ''\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": true,\n        \"expected\": \"\",\n        \"operator\": \"strictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"pending\": [],\n  \"failures\": [\n    {\n      \"title\": \"should set the option and its alias to an empty string for \\\"-o=\\\"\",\n      \"fullTitle\": \"short option with = and empty value should set the option and its alias to an empty string for \\\"-o=\\\"\",\n      \"file\": \"<work>/run/yargs-367/checks/repro/test/repro-367.mjs\",\n      \"duration\": 3,\n      \"currentRetry\": 0,\n      \"err\": {\n        \"stack\": \"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\ntrue !== ''\\n\\n    at Context.<anonymous> (file://<work>/run/yargs-367/checks/repro/test/repro-367.mjs:12:12)\\n    at process.processImmediate (node:internal/timers:574:21)\",\n        \"message\": \"Expected values to be strictly equal:\\n\\ntrue !== ''\\n\",\n        \"generatedMessage\": true,\n        \"name\": \"AssertionError\",\n        \"code\": \"ERR_ASSERTION\",\n        \"actual\": true,\n        \"expected\": \"\",\n        \"operator\": \"strictEqual\",\n        \"diff\": \"simple\"\n      }\n    }\n  ],\n  \"passes\": []\n}"
+            }
+          ],
+          "flags": []
+        }
+      }
+    }
+  ],
+  "fix": [
+    {
+      "n": 1,
+      "startedAt": "2026-12-23T16:47:59.499Z",
+      "ms": 86399,
+      "agent": {
+        "ok": true,
+        "reason": "submit_fix was submitted.",
+        "steps": 14
+      },
+      "proposal": {
+        "kind": "fix",
+        "patch": "diff --git a/lib/yargs-parser.ts b/lib/yargs-parser.ts\nindex 73f91e1..2a61bc2 100644\n--- a/lib/yargs-parser.ts\n+++ b/lib/yargs-parser.ts\n@@ -318,8 +318,8 @@ export class YargsParser {\n         for (let j = 0; j < letters.length; j++) {\n           next = arg.slice(j + 2)\n \n-          if (letters[j + 1] && letters[j + 1] === '=') {\n-            value = arg.slice(j + 3)\n+          if (next && next.charAt(0) === '=') {\n+            value = next.slice(1)\n             key = letters[j]\n \n             if (checkAllAliases(key, flags.arrays)) {\n",
+        "changedFiles": [
+          "lib/yargs-parser.ts"
+        ],
+        "summary": "In lib/yargs-parser.ts, the short-option-group parser detected an `=` separator by looking at `letters[j + 1]`, where `letters` came from `arg.slice(1, -1)` — which drops the final character of the argument. For a trailing `-o=`, the `=` was sliced off, so the `=` branch was never taken and the code fell through to assigning `defaultValue()` to `o` plus a bogus `=` key. Detection now inspects the remaining argument slice (`next.charAt(0) === '='`) and takes the value from `next.slice(1)`, so `-o=` correctly sets the option (and its aliases) to the empty string while `-o=value` and grouped forms like `-abc=value` are unchanged."
+      },
+      "verdict": {
+        "ok": true,
+        "reason": "The fix was accepted.",
+        "evidence": {
+          "testSha256": "fc33920a95300c9e1306b9ca07baf9eeb1f20cb851e802facec4f4787a44979d",
+          "files": [
+            "lib/yargs-parser.ts"
+          ],
+          "suitePasses": 365,
+          "baseSuitePasses": 364
+        }
+      }
+    }
+  ],
+  "flags": [],
+  "changedFiles": [
+    "lib/yargs-parser.ts"
+  ],
+  "prepared": true,
+  "triage": {
+    "ok": true,
+    "reason": "submit_triage was submitted.",
+    "steps": 4,
+    "done": {
+      "isBug": true,
+      "input": "`node yargs.js -o=\"\"` where the parser is configured with `yargs.option('opt', { alias: 'o' })` (i.e. argv `['-o=']` from the shell)",
+      "expected": "`{ _: [], o: '', opt: '', '$0': 'yargs.js' }` (implied by the report: an empty string value, mirroring `-o \"\"`)",
+      "actual": "`{ _: [], o: true, opt: true, '=': true, '$0': 'yargs.js' }`",
+      "likelyFiles": [
+        "lib/yargs-parser.ts"
+      ],
+      "reason": "Short option with `=` and an empty value is mis-parsed: instead of setting `o`/`opt` to '', booleans `true` are set for `o`, its alias and a bogus `=` key. In lib/yargs-parser.ts the short-option-groups branch computes `letters = arg.slice(1, -1).split('')` and only detects `=` via `letters[j + 1] === '='`; for a trailing `-o=` the final `=` is sliced off, so the `setArg(key, value)` path (with `value = arg.slice(j + 3)` === '') is skipped and `setArg(letters[j], defaultValue(...))` plus `key = arg.slice(-1)[0]` ('=') run instead. That branch (roughly lines 314-360) is the likely cause."
+    }
+  },
+  "acceptedTest": {
+    "content": "/* global describe, it */\n\nimport assert from 'node:assert'\nimport parser from '../build/lib/index.js'\n\ndescribe('short option with = and empty value', function () {\n  it('should set the option and its alias to an empty string for \"-o=\"', function () {\n    const argv = parser(['-o='], {\n      alias: {o: ['opt']}\n    })\n\n    assert.strictEqual(argv.o, '')\n  })\n})\n",
+    "sha256": "fc33920a95300c9e1306b9ca07baf9eeb1f20cb851e802facec4f4787a44979d"
+  },
+  "failure": {
+    "title": "should set the option and its alias to an empty string for \"-o=\"",
+    "errorName": "AssertionError",
+    "message": "Expected values to be strictly equal:\n\ntrue !== ''\n",
+    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\ntrue !== ''\n\n    at Context.<anonymous> (file://<work>/run/yargs-367/checks/repro/test/repro-367.mjs:12:12)\n    at process.processImmediate (node:internal/timers:574:21)",
+    "actual": "true",
+    "expected": "\"\""
+  },
+  "patch": "diff --git a/lib/yargs-parser.ts b/lib/yargs-parser.ts\nindex 73f91e1..2a61bc2 100644\n--- a/lib/yargs-parser.ts\n+++ b/lib/yargs-parser.ts\n@@ -318,8 +318,8 @@ export class YargsParser {\n         for (let j = 0; j < letters.length; j++) {\n           next = arg.slice(j + 2)\n \n-          if (letters[j + 1] && letters[j + 1] === '=') {\n-            value = arg.slice(j + 3)\n+          if (next && next.charAt(0) === '=') {\n+            value = next.slice(1)\n             key = letters[j]\n \n             if (checkAllAliases(key, flags.arrays)) {\n"
+}
