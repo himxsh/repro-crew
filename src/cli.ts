@@ -238,6 +238,33 @@ async function sync(options: CliOptions): Promise<number> {
   return 0;
 }
 
+const GAPS_QUERY = [
+  "SELECT t.trace_id AS trace_id, t.attributes->'bug' AS bug, t.cost_usd AS cost_usd",
+  "FROM traces t",
+  "INNER JOIN scores c ON t.trace_id = c.trace_id",
+  "INNER JOIN scores h ON t.trace_id = h.trace_id",
+  "WHERE t.TRAJECTORY 'TOOL(check_reproduce, OK) >> TOOL(check_fix, OK)'",
+  "AND c.name = 'repro_checks' AND c.pass = true",
+  "AND h.name = 'hidden_tests' AND h.pass = false",
+].join(" ");
+
+async function gaps(): Promise<number> {
+  const db = createTrajectDb(process.env);
+  if (db === undefined) throw new Error("TRAJECTDB_URL is not set.");
+  print(GAPS_QUERY);
+  const rows = await db.query(GAPS_QUERY);
+  for (const row of rows) {
+    const cost = Number(row.cost_usd);
+    print(`${String(row.bug)}  ${String(row.trace_id)}  $${(Number.isFinite(cost) ? cost : 0).toFixed(4)}`);
+  }
+  if (rows.length === 0) {
+    print("No run passed our checks and failed the hidden tests.");
+    return 0;
+  }
+  print(`${rows.length} ${rows.length === 1 ? "gap" : "gaps"}`);
+  return 0;
+}
+
 async function checkBenchCommand(options: CliOptions): Promise<number> {
   const targetFile = options.positionals[0];
   if (targetFile === undefined) throw new Error("Usage: repro-crew check-bench <target.json>");
@@ -255,6 +282,7 @@ const USAGE = [
   "  reject <id> --reason \"...\"    reject it",
   "  score <id>                    run the maintainers' tests on our patch",
   "  sync [id]                     send runs to TrajectDB (TRAJECTDB_URL)",
+  "  gaps                          runs that passed our checks but failed the hidden tests",
   "  check-bench <target.json>     prove a bench target is usable",
   "  --runs-dir <dir> --work-dir <dir>",
 ].join("\n");
@@ -280,6 +308,8 @@ export async function main(argv: string[]): Promise<number> {
       return score(options);
     case "sync":
       return sync(options);
+    case "gaps":
+      return gaps();
     case "check-bench":
       return checkBenchCommand(options);
     case undefined:

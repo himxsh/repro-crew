@@ -299,7 +299,7 @@ test("the recorded spans stay in one trace with parent links", () => {
   }
 });
 
-test("sync sends every finished run, skips unfinished ones", async () => {
+test("sync sends every finished run, skips unfinished ones and gaps prints the query and rows", async () => {
   const db = await startFakeDb();
   const dir = makeWorkDir("traject-cli");
   const runsDir = path.join(dir, "runs");
@@ -313,6 +313,19 @@ test("sync sends every finished run, skips unfinished ones", async () => {
     assert.equal(synced.code, 0, synced.stdout);
     assert.match(synced.stdout, /synced tiny: 6 spans, 2 scores/);
     assert.match(synced.stdout, /skipped half: not finished/);
+
+    db.rows = [{ trace_id: traceIdOf(fixtureResult()), bug: "tiny", cost_usd: 0.0772 }];
+    const gaps = await cli(["gaps"], env, runsDir, dir);
+    assert.equal(gaps.code, 0, gaps.stdout);
+    const lines = gaps.stdout.trim().split("\n");
+    assert.match(lines[0] ?? "", /^SELECT t\.trace_id AS trace_id/);
+    assert.match(lines[0] ?? "", /t\.TRAJECTORY 'TOOL\(check_reproduce, OK\) >> TOOL\(check_fix, OK\)'/);
+    assert.match(lines[1] ?? "", /^tiny {2}[0-9a-f]{32} {2}\$0\.0772$/);
+    assert.match(lines[2] ?? "", /^1 gap$/);
+
+    db.rows = [];
+    const none = await cli(["gaps"], env, runsDir, dir);
+    assert.match(none.stdout, /No run passed our checks and failed the hidden tests\./);
   } finally {
     await db.close();
   }
@@ -327,6 +340,9 @@ test("without TRAJECTDB_URL sync fails and nothing is recorded anywhere", async 
   const synced = await cli(["sync"], env, runsDir, dir);
   assert.equal(synced.code, 2, synced.stdout);
   assert.match(synced.stdout, /TRAJECTDB_URL is not set\./);
+  const gaps = await cli(["gaps"], env, runsDir, dir);
+  assert.equal(gaps.code, 2, gaps.stdout);
+  assert.match(gaps.stdout, /TRAJECTDB_URL is not set\./);
 });
 
 test("a database that is down changes neither the run folder nor the exit code", async () => {
