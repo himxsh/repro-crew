@@ -97,6 +97,42 @@ source of truth, so the copy can be rebuilt at any time.
   under your home folder, which the sandbox cannot read. The sandbox blocks its port only while
   `TRAJECTDB_URL` is set, so keep that set whenever the database is running.
 
+### Branching a finished run
+
+`branch <id> --from reproduce|fix [--model <name>] [--note "<text>"]` redoes a finished run from a saved
+point: `reproduce` starts at the reproduction test, `fix` keeps the accepted test and starts at the fix.
+Give it another model, a person's note, or both. Without `--model` the branch uses the parent's model, so a
+note alone does not change it silently. The branch is a new folder `<id>.b1`, `<id>.b2`, ...;
+the parent folder is never changed and its triage is not asked again. A killed or paused branch continues
+with the same command. A branch of a branch is refused.
+
+`compare <a> <b>` prints a small table of the two results (outcome, hidden tests, model, cost, fix
+attempts, changed files). With `TRAJECTDB_URL` set it records both runs and asks for
+`DIFF TRAJECTORIES`, then prints how many steps are the same, changed or only on one side, and the first
+step that differs. Without the variable it prints the table and says the diff needs it.
+
+In a branch's trace the parent's spans from before the branch point come first, with `inherited: "true"`
+and zero cost, so both traces share their beginning and no cost is counted twice. A branch's events and
+cost cover only its own work.
+
+A branch does not count as an independent success: its note or model was chosen after the first result
+was known.
+
+### Lessons
+
+When a run is recorded, it also sends what it learned as memories for the same library: each distinct
+rejection reason, and, when our checks passed but the independent tests failed, that the fix was
+incomplete together with what it changed. Hidden test names, paths and output are never sent. Branches
+send no lessons, because a person's note may carry the answer.
+
+Before the first reproduction attempt, a run asks the database for up to three lessons from earlier bugs
+of the same library and gives them to the reproduction and fix agents as hints, with a warning that they
+may not apply. A target's own memories are dropped, duplicates are dropped, and the answer is saved in
+`state.json` before it is used, so a resumed run asks once. `--no-lessons` turns the lookup off.
+
+TrajectDB does not restore code files; Repro Crew's saved state does. Lessons come only from the same
+library because the database's similarity score did not separate libraries in our test.
+
 ## How to run the tests
 
 ```sh
@@ -148,6 +184,12 @@ node src/cli.ts reject yargs-367 --reason "the fix special-cases the input"
 
 # Score a fixed run against the maintainers' tests.
 node src/cli.ts score yargs-367
+
+# Redo the fix of a finished run with another model and a person's note; the parent folder stays as it is.
+node src/cli.ts branch yargs-367 --from fix --model deepseek-ai/DeepSeek-V4.1-Flash-1017 --note "look for related inputs the report does not mention"
+
+# Compare the parent and its branch.
+node src/cli.ts compare yargs-367 yargs-367.b1
 ```
 
 `--runs-dir` and `--work-dir` change the folders; the defaults are `runs` and `work` in the
