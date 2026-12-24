@@ -167,17 +167,6 @@ the source (`repo` and `commit`, or a local `path`), install and setup commands,
 test file, the commands to run one test and the whole suite, and the source paths the fix may
 touch. The report is a Markdown file next to the target folder.
 
-## Safety
-
-Commands run inside a sandbox on macOS. Elsewhere Repro Crew refuses to run commands unless
-`REPRO_ALLOW_UNSANDBOXED=1` is set; then use a container.
-
-The agents can only read the workspace and write the paths they are given.
-
-## Built with
-
-Written by DeepSeek V4.1 Flash on Superlinked SIE. Planned and reviewed with Claude Code.
-
 ## Results
 
 Five real bugs, run on December 23, 2026 with DeepSeek V4.1 Flash. The agents never saw the maintainers' tests.
@@ -190,7 +179,7 @@ Five real bugs, run on December 23, 2026 with DeepSeek V4.1 Flash. The agents ne
 | [validator.js 2383](https://github.com/validatorjs/validator.js/issues/2383) | fixed | **fail** | $0.08 |
 | [yargs-parser 193](https://github.com/yargs/yargs-parser/issues/193) | refused | not scored | $0.74 |
 
-So 3 of 4 fixes pass the maintainers' tests. The full record of every run is in `runs/`.
+So 3 of 4 fixes pass the maintainers' tests.
 
 - **validator.js 2383 is a miss.** Our fix rejects dots, which is all the report asks for. The maintainers
   also banned other characters. Their fix breaks one of the library's older tests, so `check-bench` fails for this bug.
