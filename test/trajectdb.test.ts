@@ -194,7 +194,7 @@ test("the record maps events, checks and scores", () => {
   const [agent, step, model, tool, reproCheck, fixCheck] = record.spans;
   assert.equal(agent?.trace_id, traceId);
   assert.equal(agent?.project_id, "repro-crew");
-  assert.deepEqual(agent?.attributes, { bug: "tiny", outcome: "fixed" });
+  assert.deepEqual(agent?.attributes, { bug: "tiny", run: "tiny", outcome: "fixed" });
   assert.equal(agent?.span_id, "aaaaaaaa00004000");
   assert.equal(agent?.parent_span_id, null);
   assert.equal(step?.parent_span_id, "aaaaaaaa00004000");
@@ -314,13 +314,13 @@ test("sync sends every finished run, skips unfinished ones and gaps prints the q
     assert.match(synced.stdout, /synced tiny: 6 spans, 2 scores/);
     assert.match(synced.stdout, /skipped half: not finished/);
 
-    db.rows = [{ trace_id: traceIdOf(fixtureResult()), bug: "tiny", cost_usd: 0.0772 }];
+    db.rows = [{ trace_id: traceIdOf(fixtureResult()), run: "tiny", bug: "tiny", cost_usd: 0.0772 }];
     const gaps = await cli(["gaps"], env, runsDir, dir);
     assert.equal(gaps.code, 0, gaps.stdout);
     const lines = gaps.stdout.trim().split("\n");
     assert.match(lines[0] ?? "", /^SELECT t\.trace_id AS trace_id/);
     assert.match(lines[0] ?? "", /t\.TRAJECTORY 'TOOL\(check_reproduce, OK\) >> TOOL\(check_fix, OK\)'/);
-    assert.match(lines[1] ?? "", /^tiny {2}[0-9a-f]{32} {2}\$0\.0772$/);
+    assert.match(lines[1] ?? "", /^tiny {2}tiny {2}[0-9a-f]{32} {2}\$0\.0772$/);
     assert.match(lines[2] ?? "", /^1 gap$/);
 
     db.rows = [];

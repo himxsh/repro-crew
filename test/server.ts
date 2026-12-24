@@ -11,7 +11,7 @@ export type Scripted = { content?: string; calls?: Call[] } | { status: number }
 
 export interface ModelServer {
   url: string;
-  requests: { messages: { role: string; content: string | null; tool_calls?: { function: { name: string; arguments: string } }[] }[] }[];
+  requests: { model: string; messages: { role: string; content: string | null; tool_calls?: { function: { name: string; arguments: string } }[] }[] }[];
   push(...script: Scripted[]): void;
   waitForRequests(n: number, timeoutMs?: number): Promise<void>;
   waitForHang(n: number, timeoutMs?: number): Promise<void>;
