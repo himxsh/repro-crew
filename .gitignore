@@ -1,5 +1,4 @@
 # Working documents: every Markdown file in the project root except the README.
-# Reports inside runs/ are not affected, because they must be committed.
 /*.md
 !/README.md
 
@@ -15,3 +14,6 @@ dist/
 
 # Downloaded libraries and throwaway copies
 work/
+
+# Records of your own runs
+/runs/

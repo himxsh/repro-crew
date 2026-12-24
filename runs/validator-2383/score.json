@@ -1,7 +1,0 @@
-{
-  "maintainersTestsPass": false,
-  "passes": 317,
-  "failures": [
-    "should validate slug"
-  ]
-}
