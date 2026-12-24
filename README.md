@@ -78,6 +78,23 @@ cp .env.example .env    # then fill it in
 `.env` in the project root is loaded with `process.loadEnvFile`; variables already set win.
 An empty variable counts as unset.
 
+## Recording runs in TrajectDB
+
+TrajectDB is optional. Set `TRAJECTDB_URL` (for example `http://127.0.0.1:4318`) and `run` and `score`
+also send the finished run to it; without the variable nothing changes. The files under `runs/` stay the
+source of truth, so the copy can be rebuilt at any time.
+
+- What is sent: one span per event, one `check_reproduce` or `check_fix` span per saved attempt, and the
+  scores `repro_checks` and `hidden_tests` (the latter only after `score`). Paths are replaced with
+  placeholders like everywhere else; the names of the maintainers' failing tests are never sent.
+- `sync [id]` sends one run or every finished run; `gaps` asks for the runs that passed our checks but
+  failed the maintainers' tests, and prints the query it used so you can run it yourself.
+- A database error during `run` or `score` only prints `TrajectDB: not recorded — ...`; the run and its
+  files are unchanged. During `sync` it is an error.
+- TrajectDB holds the hidden-test results without a password, so bind it to localhost and keep its data
+  under your home folder, which the sandbox cannot read. The sandbox blocks its port only while
+  `TRAJECTDB_URL` is set, so keep that set whenever the database is running.
+
 ## How to run the tests
 
 ```sh

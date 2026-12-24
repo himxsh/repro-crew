@@ -143,3 +143,33 @@ test("real sandbox: network and project reads are blocked", async (t) => {
     process.env.REPRO_ALLOW_UNSANDBOXED = "1";
   }
 });
+
+test("the sandbox profile denies the TrajectDB port after the localhost allows", () => {
+  const cwd = makeWorkDir("traject-profile");
+  const profile = buildProfile(cwd, "/tmp/repro-temp", [], false, "http://127.0.0.1:4318/path");
+  const remote = profile.indexOf('(allow network* (remote ip "localhost:*"))');
+  const local = profile.indexOf('(allow network* (local ip "localhost:*"))');
+  const deny = profile.indexOf('(deny network* (remote ip "*:4318"))');
+  assert.ok(deny > remote && deny > local);
+  assert.match(profile, /\(deny network\* \(local ip "\*:4318"\)\)/);
+  // A default port comes from the scheme.
+  assert.match(buildProfile(cwd, "/tmp/repro-temp", [], false, "https://db.example"), /\(deny network\* \(remote ip "\*:443"\)\)/);
+  assert.equal(buildProfile(cwd, "/tmp/repro-temp", [], false, "http://db.example").includes("*:80"), true);
+  assert.equal(buildProfile(cwd, "/tmp/repro-temp", [], false, undefined).includes("deny network* (remote ip \"*:"), false);
+});
+
+test("the sandboxed environment does not carry TRAJECTDB_URL", async (t) => {
+  process.env.TRAJECTDB_URL = "http://127.0.0.1:4318";
+  try {
+    const cwd = makeWorkDir("traject-env");
+    const result = await runCommand(["node", "-e", "console.log(JSON.stringify(process.env))"], { cwd });
+    if (result.exitCode !== 0 && !process.env.REPRO_ALLOW_UNSANDBOXED) {
+      t.skip("sandbox-exec cannot run here");
+      return;
+    }
+    const env = JSON.parse(result.stdout) as Record<string, string>;
+    assert.equal(env.TRAJECTDB_URL, undefined);
+  } finally {
+    delete process.env.TRAJECTDB_URL;
+  }
+});
