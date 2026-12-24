@@ -38,6 +38,10 @@ export interface RunOptions {
   modelName: string;
   log?: (line: string) => void;
   now?: () => Date;
+  /** A branch runs in its own folder; the default stays the target's id. */
+  runId?: string;
+  /** A branch state written before this call is not a resume. */
+  seeded?: boolean;
 }
 
 export interface RunOutcome {
@@ -46,6 +50,11 @@ export interface RunOutcome {
 }
 
 const CODE: Record<Result["outcome"], 0 | 10 | 11> = { fixed: 0, refused: 10, needs_human: 11 };
+
+/** A branch redoes work after the first result was known; it is not a second, independent success. */
+export function branchFlag(parent: string): string {
+  return `This run is a branch of ${parent}. Its note or model was chosen after the first result was known, so it does not count as an independent success.`;
+}
 
 function newState(id: string, targetFile: string, hash: string, now: Date): RunState {
   const stamp = now.toISOString();
@@ -115,7 +124,8 @@ export async function runBug(options: RunOptions): Promise<RunOutcome> {
   const { target, report } = loadTarget(targetFile);
   const reportFile = path.resolve(path.dirname(targetFile), target.report);
   const hash = targetHash(targetFile, reportFile);
-  const dir = runDir(options.runsDir, target.id);
+  const runId = options.runId ?? target.id;
+  const dir = runDir(options.runsDir, runId);
   if (options.fresh === true) makeRoom(dir);
   const release = acquireLock(dir);
   try {
@@ -130,11 +140,11 @@ export async function runBug(options: RunOptions): Promise<RunOutcome> {
       log(`outcome: ${finished.outcome} — ${finished.reason} (already done)`);
       return { code: CODE[finished.outcome], result: finished };
     }
-    const state = existing ?? newState(target.id, targetFile, hash, now());
-    if (existing !== undefined) state.resumed += 1;
+    const state = existing ?? newState(runId, targetFile, hash, now());
+    if (existing !== undefined && options.seeded !== true) state.resumed += 1;
     saveState(dir, state);
 
-    const runWork = path.join(options.workDir, "run", target.id);
+    const runWork = path.join(options.workDir, "run", runId);
     const checkWork = path.join(runWork, "checks");
 
     let base: Base;
@@ -223,6 +233,7 @@ export async function runBug(options: RunOptions): Promise<RunOutcome> {
           model: options.model,
           tracer: options.tracer,
           rejections: rejectionsFor(state.reproduce),
+          note: state.branch?.note,
         });
         const agent = { ok: result.ok, reason: result.reason, steps: result.steps };
         if (!result.ok) {
@@ -306,6 +317,7 @@ export async function runBug(options: RunOptions): Promise<RunOutcome> {
           acceptedTest: acceptedTest.content,
           failure,
           rejections: rejectionsFor(state.fix),
+          note: state.branch?.note,
         });
         const agent = { ok: result.ok, reason: result.reason, steps: result.steps };
         if (!result.ok) {
@@ -349,8 +361,10 @@ export async function runBug(options: RunOptions): Promise<RunOutcome> {
 
     function finishState(outcome: Result["outcome"], reason: string): RunOutcome {
       const stamp = now().toISOString();
+      const flags = [...state.flags];
+      if (state.branch !== undefined) flags.push(branchFlag(state.branch.parent));
       const result: Result = {
-        id: target.id,
+        id: runId,
         targetFile,
         commit: "repo" in target.source ? target.source.commit : null,
         outcome,
@@ -358,7 +372,7 @@ export async function runBug(options: RunOptions): Promise<RunOutcome> {
         model: options.modelName,
         attempts: { reproduce: state.reproduce, fix: state.fix },
         changedFiles: state.changedFiles,
-        flags: state.flags,
+        flags,
         costUsd: totalCost(options.traceFile),
         tokens: totalTokens(options.traceFile),
         startedAt: state.startedAt,
@@ -366,6 +380,7 @@ export async function runBug(options: RunOptions): Promise<RunOutcome> {
         resumed: state.resumed,
         merged: false,
       };
+      if (state.branch !== undefined) result.branch = state.branch;
       if (state.acceptedTest !== undefined) {
         result.test = { path: target.testFile, content: state.acceptedTest.content, sha256: state.acceptedTest.sha256 };
         const ext = path.extname(target.testFile) || ".txt";

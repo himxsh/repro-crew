@@ -178,6 +178,12 @@ function rejectionsBlock(rejections: Rejection[]): string {
   return lines.join("\n");
 }
 
+/** The person chose this after a first result was known, so the agents get it as its own block. */
+export function noteBlock(note: string | undefined): string {
+  if (note === undefined || note.trim() === "") return "";
+  return ["A person's note for this run:", note.trim()].join("\n");
+}
+
 const REPRODUCE_SYSTEM = [
   "You write one reproduction test for a bug report.",
   "The test file, the report, the triage result and the earlier rejections are below.",
@@ -198,6 +204,7 @@ export interface ReproduceArgs {
   model: Model;
   tracer: Tracer;
   rejections?: Rejection[];
+  note?: string;
 }
 
 function exampleBlock(target: Target): string {
@@ -213,6 +220,7 @@ export async function reproduce(args: ReproduceArgs): Promise<AgentResult> {
     exampleBlock(args.target),
     "",
     triageBlock(args.triage),
+    noteBlock(args.note),
     "",
     reportBlock(args.report),
     "",
@@ -249,6 +257,7 @@ export interface FixArgs {
   acceptedTest: string;
   failure: Failure;
   rejections?: Rejection[];
+  note?: string;
 }
 
 function failureBlock(failure: Failure): string {
@@ -274,6 +283,7 @@ export async function fix(args: FixArgs): Promise<AgentResult> {
     `Source paths you may change: ${args.target.sourcePaths.join(", ")}`,
     "",
     triageBlock(args.triage),
+    noteBlock(args.note),
     "",
     reportBlock(args.report),
     "",

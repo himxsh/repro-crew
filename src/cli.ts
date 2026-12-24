@@ -1,13 +1,15 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { branchState, findUnfinishedBranch, nextBranchName, type BranchSpec } from "./branch.ts";
 import { runBug } from "./engine.ts";
 import { DEFAULT_MODEL, ModelUnavailable, createModel, envValue } from "./model.ts";
-import { checkBench, scoreRun, type ScoreOptions } from "./score.ts";
-import { loadState, readResult, runDir, saveResult, sha256File, type Result } from "./store.ts";
-import { loadTarget } from "./target.ts";
 import { configurePaths } from "./paths.ts";
+import { checkBench, scoreRun, type ScoreOptions } from "./score.ts";
+import { loadState, readResult, runDir, saveResult, saveState, sha256File, type Result } from "./store.ts";
+import { loadTarget } from "./target.ts";
 import { createTracer } from "./trace.ts";
 import { createTrajectDb, loadRunRecord, recordRun } from "./trajectdb.ts";
+import type { BranchFrom } from "./types.ts";
 
 const PROJECT = path.resolve(import.meta.dirname, "..");
 
@@ -16,6 +18,9 @@ export interface CliOptions {
   workDir: string;
   fresh: boolean;
   reason?: string;
+  from?: string;
+  model?: string;
+  note?: string;
   positionals: string[];
 }
 
@@ -27,6 +32,9 @@ export function parseArgs(argv: string[]): CliOptions {
     else if (arg === "--runs-dir") options.runsDir = path.resolve(argv[++i] ?? "");
     else if (arg === "--work-dir") options.workDir = path.resolve(argv[++i] ?? "");
     else if (arg === "--reason") options.reason = argv[++i] ?? "";
+    else if (arg === "--from") options.from = argv[++i] ?? "";
+    else if (arg === "--model") options.model = argv[++i] ?? "";
+    else if (arg === "--note") options.note = argv[++i] ?? "";
     else if (arg.startsWith("--")) throw new Error(`Unknown option ${arg}`);
     else options.positionals.push(arg);
   }
@@ -91,21 +99,94 @@ async function run(options: CliOptions): Promise<number> {
   return outcome.code;
 }
 
+function branchFrom(raw: string | undefined): BranchFrom {
+  if (raw === undefined || raw === "") throw new Error("A branch needs --from reproduce or --from fix.");
+  if (raw !== "reproduce" && raw !== "fix") throw new Error(`Unknown --from ${raw}; use reproduce or fix.`);
+  return raw;
+}
+
+function parentOf(options: CliOptions, id: string, from: BranchFrom): { dir: string; result: Result } {
+  const dir = runDir(options.runsDir, id);
+  const result = readResult(dir);
+  if (result === undefined) throw new Error(`Run ${id} has no result.json, so there is nothing to branch from.`);
+  if (result.branch !== undefined) {
+    throw new Error(`Run ${id} is itself a branch of ${result.branch.parent}, so it cannot be branched again; branch the original run.`);
+  }
+  if (loadState(dir)?.triage?.done?.isBug === false) {
+    throw new Error(`Run ${id} was refused because the triage says it is not a bug, so it cannot be branched.`);
+  }
+  if (from === "fix" && result.test === undefined && loadState(dir)?.acceptedTest === undefined) {
+    throw new Error(`Run ${id} has no accepted test, so it cannot be branched from fix.`);
+  }
+  return { dir, result };
+}
+
+async function branch(options: CliOptions): Promise<number> {
+  const id = options.positionals[0];
+  if (id === undefined) throw new Error('Usage: repro-crew branch <id> --from reproduce|fix [--model <name>] [--note "<text>"]');
+  const from = branchFrom(options.from);
+  const model = options.model === "" ? undefined : options.model;
+  const note = options.note?.trim() === "" ? undefined : options.note;
+  if (model === undefined && note === undefined) throw new Error("A branch needs --model or --note.");
+  const parent = parentOf(options, id, from);
+  const spec: BranchSpec = { parent: id, from };
+  if (model !== undefined) spec.model = model;
+  if (note !== undefined) spec.note = note;
+
+  // A killed or paused branch is continued, not repeated.
+  const existing = findUnfinishedBranch(options.runsDir, spec);
+  const runId = existing ?? nextBranchName(options.runsDir, id);
+  const dir = runDir(options.runsDir, runId);
+  const seeded = existing === undefined;
+  if (seeded) {
+    const parentState = loadState(parent.dir);
+    if (parentState === undefined) throw new Error(`Run ${id} has no state.json, so its triage and prepared point are gone.`);
+    const state = branchState(runId, spec, parent.result.targetFile, parentState, parent.result, new Date());
+    saveState(dir, state);
+    print(`branch ${runId}: from ${from} of ${id}`);
+  } else {
+    print(`branch ${runId}: resuming`);
+  }
+
+  const traceFile = path.join(dir, "events.jsonl");
+  const tracer = createTracer(traceFile);
+  // Without --model the branch keeps the parent's, so the comparison stays fair.
+  const parentModel = parent.result.model === "" ? undefined : parent.result.model;
+  const modelName = model ?? parentModel ?? envValue(process.env, "REPRO_MODEL") ?? DEFAULT_MODEL;
+  const env = { ...process.env, REPRO_MODEL: modelName };
+  const modelClient = createModel(env, tracer);
+  const outcome = await runBug({
+    targetFile: parent.result.targetFile,
+    runsDir: options.runsDir,
+    workDir: options.workDir,
+    model: modelClient,
+    tracer,
+    traceFile,
+    modelName,
+    log: print,
+    runId,
+    seeded,
+  });
+  await recordRun(process.env, dir, print);
+  return outcome.code;
+}
+
 function status(options: CliOptions): number {
   const ids = idsIn(options.runsDir);
   if (ids.length === 0) {
     print("No runs yet.");
     return 0;
   }
-  const rows: string[][] = [["id", "outcome", "approval", "resumes", "reason"]];
+  const rows: string[][] = [["id", "parent", "outcome", "approval", "resumes", "reason"]];
   for (const id of ids) {
     const dir = runDir(options.runsDir, id);
     const result = readResult(dir);
     const state = loadState(dir);
+    const parent = result?.branch?.parent ?? state?.branch?.parent ?? "-";
     if (result !== undefined) {
-      rows.push([id, result.outcome, result.approval ?? "-", String(result.resumed), result.reason]);
+      rows.push([id, parent, result.outcome, result.approval ?? "-", String(result.resumed), result.reason]);
     } else {
-      rows.push([id, "running", "-", String(state?.resumed ?? 0), "not finished"]);
+      rows.push([id, parent, "running", "-", String(state?.resumed ?? 0), "not finished"]);
     }
   }
   const widths = rows[0]?.map((_, i) => Math.max(...rows.map((row) => (row[i] ?? "").length))) ?? [];
@@ -125,6 +206,7 @@ function show(options: CliOptions): number {
   const dir = runDir(options.runsDir, id);
   const result = finalOrThrow(dir, id);
   print(`id: ${result.id}`);
+  if (result.branch !== undefined) print(`branch of: ${result.branch.parent} (from ${result.branch.from})`);
   print(`outcome: ${result.outcome}`);
   print(`reason: ${result.reason}`);
   print(`approval: ${result.approval ?? "-"}${result.approvalReason ? ` (${result.approvalReason})` : ""}`);
@@ -206,6 +288,7 @@ async function score(options: CliOptions): Promise<number> {
   const dir = runDir(options.runsDir, id);
   const result = finalOrThrow(dir, id);
   const truth: ScoreOptions = { workDir: options.workDir };
+  // The truth belongs to the target; the folder to this run, which a branch may rename.
   const score = await scoreRun(options.runsDir, id, result.targetFile, truth);
   if (typeof score === "string") {
     print(score);
@@ -276,6 +359,8 @@ async function checkBenchCommand(options: CliOptions): Promise<number> {
 const USAGE = [
   "Usage: repro-crew <command> [options]",
   "  run <target.json> [--fresh]   start or resume a run",
+  "  branch <id> --from reproduce|fix [--model <name>] [--note \"...\"]",
+  "                                redo a finished run from a saved point",
   "  status                        list all runs",
   "  show <id>                     show one finished run",
   "  approve <id>                  approve a checked fix",
@@ -296,6 +381,8 @@ export async function main(argv: string[]): Promise<number> {
   switch (command) {
     case "run":
       return run(options);
+    case "branch":
+      return branch(options);
     case "status":
       return status(options);
     case "show":

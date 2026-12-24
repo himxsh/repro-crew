@@ -62,6 +62,16 @@ export interface Verdict {
   evidence?: unknown;
 }
 
+export type BranchFrom = "reproduce" | "fix";
+
+/** A branch redoes a finished run from a saved point with another model or a person's note. */
+export interface BranchInfo {
+  parent: string;
+  from: BranchFrom;
+  model?: string;
+  note?: string;
+}
+
 export interface Base {
   key: string;
   suitePasses: number;
