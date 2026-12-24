@@ -1,3 +1,5 @@
+<img src="assets/logo.png" alt="Repro Crew logo" width="120">
+
 # Repro Crew
 
 AI fixes are hard to trust, because the AI also decides whether it succeeded.
