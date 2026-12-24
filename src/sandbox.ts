@@ -2,6 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { envValue } from "./model.ts";
 import type { CommandResult } from "./types.ts";
 
 const SANDBOX_EXEC = "/usr/bin/sandbox-exec";
@@ -44,12 +45,30 @@ function quote(p: string): string {
   return `"${p.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
+/** The port to deny; a default port follows the scheme, and a bad URL denies nothing. */
+function trajectDbPort(url: string | undefined): number | undefined {
+  if (url === undefined) return undefined;
+  try {
+    const parsed = new URL(url);
+    if (parsed.port !== "") return Number(parsed.port);
+    return parsed.protocol === "https:" ? 443 : parsed.protocol === "http:" ? 80 : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function nodeInstallRoot(): string {
   // /nvm/.../bin/node -> the nvm install root, which may sit inside the home folder.
   return path.dirname(path.dirname(realOrSelf(process.execPath)));
 }
 
-export function buildProfile(cwd: string, tempDir: string, readable: string[], allowGit = false): string {
+export function buildProfile(
+  cwd: string,
+  tempDir: string,
+  readable: string[],
+  allowGit = false,
+  trajectDbUrl: string | undefined = envValue(process.env, "TRAJECTDB_URL"),
+): string {
   const home = realOrSelf(os.homedir());
   const project = realOrSelf(path.resolve(import.meta.dirname, ".."));
   const readPaths = new Set<string>([realOrSelf(cwd), realOrSelf(tempDir), nodeInstallRoot()]);
@@ -65,6 +84,12 @@ export function buildProfile(cwd: string, tempDir: string, readable: string[], a
     "(deny file-write*)",
     `(allow file-write* (subpath ${quote(realOrSelf(cwd))}))`,
   ];
+  // TrajectDB holds the hidden-test results without a password, so sandboxed code must
+  // not reach it; this deny comes after the localhost allows, so it wins.
+  const dbPort = trajectDbPort(trajectDbUrl);
+  if (dbPort !== undefined) {
+    lines.push(`(deny network* (remote ip "*:${dbPort}"))`, `(deny network* (local ip "*:${dbPort}"))`);
+  }
   // Only Repro Crew's own git commands may touch the history the checks compare against.
   if (!allowGit) lines.push(`(deny file-write* (subpath ${quote(path.join(realOrSelf(cwd), ".git"))}))`);
   lines.push(
