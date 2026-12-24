@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { loadState, readResult, runDir, saveResult, type Result } from "../src/store.ts";
+import { loadRunRecord, traceIdOf } from "../src/trajectdb.ts";
 import { GOOD_QUOTE, GOOD_TEST, makeWorkDir, PROJECT, writeTinyTarget } from "./helpers.ts";
 import { startModelServer, type Scripted } from "./server.ts";
 
@@ -35,6 +37,37 @@ const goodFix: Scripted[] = [
   { calls: [{ name: "edit_file", args: { path: "lib/index.js", old: "indexOf(tag) > 0", new: "indexOf(tag) >= 0" } }] },
   { calls: [{ name: "submit_fix", args: { summary: "the first tag counts" } }] },
 ];
+
+interface FakeDb {
+  url: string;
+  requests: { path: string; body: string }[];
+  diffRows: Record<string, unknown>[];
+  close(): Promise<void>;
+}
+
+async function startFakeDb(): Promise<FakeDb> {
+  const state: FakeDb = { url: "", requests: [], diffRows: [], close: async () => {} };
+  const server = createServer((req, res) => {
+    let body = "";
+    req.on("data", (chunk) => (body += chunk));
+    req.on("end", () => {
+      const url = req.url ?? "";
+      state.requests.push({ path: url, body });
+      res.writeHead(200, { "content-type": "application/json" });
+      if (url.startsWith("/api/v1/query")) {
+        res.end(JSON.stringify({ columns: ["op"], rows: state.diffRows }));
+        return;
+      }
+      res.end("{}");
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (address === null || typeof address === "string") throw new Error("no port");
+  state.url = `http://127.0.0.1:${address.port}`;
+  state.close = () => new Promise((resolve) => server.close(() => resolve()));
+  return state;
+}
 
 interface Child {
   code: number | null;
@@ -243,4 +276,122 @@ test("branch: a killed branch resumes in the same folder with the same request",
   } finally {
     await server.close();
   }
+});
+
+test("compare prints the table, and the trajectory diff only with TRAJECTDB_URL", async () => {
+  const dir = makeWorkDir("branch-compare");
+  const runsDir = path.join(dir, "runs");
+  const parent = readResult(path.join(dir, "runs", "tiny"));
+  assert.equal(parent, undefined);
+  const { server } = await finishedRun(dir, [triageReply, writeTest, submitRepro, ...goodFix]);
+  try {
+    const parentResult = readResult(runDir(runsDir, "tiny")) as Result;
+    const branchDir = runDir(runsDir, "tiny.b1");
+    mkdirSync(branchDir, { recursive: true });
+    saveResult(branchDir, { ...parentResult, id: "tiny.b1", model: "other-model", costUsd: 0.5, branch: { parent: "tiny", from: "fix", note: NOTE } });
+    writeFileSync(path.join(runDir(runsDir, "tiny"), "score.json"), '{"maintainersTestsPass":true,"passes":9,"failures":[]}');
+
+    const plain = await cli(["compare", "tiny", "tiny.b1"], {}, runsDir, dir);
+    assert.equal(plain.code, 0, plain.stdout);
+    assert.match(plain.stdout, /^outcome +fixed +fixed$/m);
+    assert.match(plain.stdout, /^hidden tests +pass +not scored$/m);
+    assert.match(plain.stdout, /other-model/);
+    assert.match(plain.stdout, /The trajectory diff needs TRAJECTDB_URL/);
+
+    const db = await startFakeDb();
+    try {
+      db.diffRows = [
+        { op: "SAME", step_a: "1", step_b: "1", label_a: "triage", label_b: "triage", detail: "" },
+        { op: "SAME", step_a: "2", step_b: "2", label_a: "write_test", label_b: "write_test", detail: "" },
+        { op: "CHANGED", step_a: "3", step_b: "3", label_a: "edit_file", label_b: "write_file", detail: "different tool" },
+        { op: "ONLY_B", step_a: "", step_b: "4", label_a: "", label_b: "run_suite", detail: "" },
+      ];
+      const withDb = await cli(["compare", "tiny", "tiny.b1"], { TRAJECTDB_URL: db.url }, runsDir, dir);
+      assert.equal(withDb.code, 0, withDb.stdout);
+      assert.match(withDb.stdout, /trajectory diff: SAME 2, CHANGED 1, ONLY_B 1/);
+      assert.match(withDb.stdout, /first difference \(CHANGED\): 3: edit_file \(different tool\) \| 3: write_file/);
+      const diff = db.requests.find((request) => request.body.includes("DIFF TRAJECTORIES"));
+      assert.ok(diff !== undefined);
+      assert.match(diff.body, new RegExp(`DIFF TRAJECTORIES '${traceIdOf(parentResult)}' VS '${traceIdOf({ ...parentResult, id: "tiny.b1" })}'`));
+      // Both runs were recorded before the diff.
+      assert.ok(db.requests.some((request) => request.body.includes("parent_run")));
+    } finally {
+      await db.close();
+    }
+  } finally {
+    await server.close();
+  }
+});
+
+test("a branch's trace starts with the parent's spans at zero cost and records run and bug", async () => {
+  const dir = makeWorkDir("branch-inherit");
+  const { runsDir, server } = await finishedRun(dir, [triageReply, writeTest, submitRepro, ...goodFix]);
+  try {
+    server.push(goodFix[0] as Scripted, goodFix[1] as Scripted);
+    const branch = await cli(["branch", "tiny", "--from", "fix", "--note", NOTE], { REPRO_BASE_URL: server.url }, runsDir, dir);
+    assert.equal(branch.code, 0, branch.stdout);
+    const record = loadRunRecord(runDir(runsDir, "tiny.b1"));
+    const attributes = record.spans[0]?.attributes ?? {};
+    assert.deepEqual(
+      { bug: attributes.bug, run: attributes.run, parent_run: attributes.parent_run, branch_from: attributes.branch_from },
+      { bug: "tiny", run: "tiny.b1", parent_run: "tiny", branch_from: "fix" },
+    );
+    const inherited = record.spans.filter((span) => span.attributes.inherited === "true");
+    assert.ok(inherited.length > 0);
+    assert.ok(inherited.some((span) => span.name === "triage"));
+    assert.ok(inherited.some((span) => span.name === "reproduce"));
+    // The reused reproduce attempt still sends its check, so gaps can find a passed check before the fix.
+    const reproCheck = record.spans.find((span) => span.name === "check_reproduce");
+    assert.ok(reproCheck !== undefined, "a branch from fix sends the reproduce checks it inherited");
+    assert.equal(reproCheck.status, "OK");
+    assert.equal(reproCheck.attributes.inherited, "true");
+    const fixCheck = record.spans.find((span) => span.name === "check_fix");
+    assert.ok(fixCheck !== undefined);
+    assert.ok(reproCheck.step_index < fixCheck.step_index);
+    for (const span of inherited) {
+      assert.equal(span.cost_usd, 0);
+      assert.equal(span.input_tokens, 0);
+      assert.equal(span.output_tokens, 0);
+      assert.deepEqual({ bug: span.attributes.bug, run: span.attributes.run }, { bug: "tiny", run: "tiny.b1" });
+    }
+    // The branch's own work comes after the inherited start, and every link is inside the trace.
+    const ids = new Set(record.spans.map((span) => span.span_id));
+    for (const span of record.spans) if (span.parent_span_id !== null) assert.ok(ids.has(span.parent_span_id), span.name);
+    assert.equal(ids.size, record.spans.length);
+    assert.ok(record.spans.some((span) => span.name === "fix" && span.attributes.inherited === undefined));
+    // Only the branch's own spans carry a cost.
+    const own = record.spans.filter((span) => span.attributes.inherited === undefined);
+    assert.ok(own.some((span) => span.cost_usd > 0));
+  } finally {
+    await server.close();
+  }
+});
+
+test("a branch with no parent folder still records its own spans", async () => {
+  const dir = makeWorkDir("branch-missing-parent");
+  const runsDir = path.join(dir, "runs");
+  const branchDir = runDir(runsDir, "gone.b1");
+  mkdirSync(branchDir, { recursive: true });
+  const result: Result = {
+    id: "gone.b1",
+    targetFile: path.join(dir, "missing.json"),
+    commit: null,
+    outcome: "fixed",
+    reason: "ok",
+    model: "m",
+    attempts: { reproduce: [], fix: [] },
+    changedFiles: [],
+    flags: [],
+    costUsd: 0,
+    tokens: { prompt: 0, completion: 0, total: 0 },
+    startedAt: "2026-12-23T00:00:00.000Z",
+    finishedAt: "2026-12-23T00:01:00.000Z",
+    resumed: 0,
+    merged: false,
+    branch: { parent: "gone", from: "fix", note: NOTE },
+  };
+  saveResult(branchDir, result);
+  writeFileSync(path.join(branchDir, "events.jsonl"), `${JSON.stringify({ id: "aaaaaaaa-0000-4000-8000-000000000001", parentId: null, kind: "agent", name: "fix", startedAt: "2026-12-23T00:00:00.000Z", ms: 1, ok: true, attrs: {} })}\n`);
+  const record = loadRunRecord(branchDir);
+  assert.deepEqual(record.spans.map((span) => span.name), ["fix"]);
 });

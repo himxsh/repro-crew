@@ -118,10 +118,56 @@ interface Placed {
   order: number;
 }
 
+export interface RecordContext {
+  /** The parent's trace, so a branch shares the start of the run it branches off. */
+  parentEvents?: TraceRecord[];
+}
+
+/** The parent's spans from before the branch point, renumbered and with no cost of their own. */
+function inheritedEvents(parentEvents: TraceRecord[], result: Result, traceId: string): TraceRecord[] {
+  const branch = result.branch;
+  if (branch === undefined) return [];
+  const wanted = new Set(["triage"]);
+  if (branch.from === "fix") wanted.add("reproduce");
+  const byId = new Map(parentEvents.map((event) => [event.id, event]));
+  const rootOf = (event: TraceRecord): TraceRecord => {
+    const seen = new Set<string>();
+    let node = event;
+    while (node.parentId !== null && !seen.has(node.id)) {
+      seen.add(node.id);
+      const parent = byId.get(node.parentId);
+      if (parent === undefined) break;
+      node = parent;
+    }
+    return node;
+  };
+  const idOf = (id: string | null): string | null =>
+    id === null ? null : sha(`${traceId}\0parent\0${id}`).slice(0, 16);
+  return parentEvents
+    .filter((event) => {
+      const root = rootOf(event);
+      return root.kind === "agent" && wanted.has(root.name);
+    })
+    .map((event) => ({
+      ...event,
+      id: idOf(event.id) as string,
+      parentId: idOf(event.parentId),
+      attrs: { ...event.attrs, inherited: "true", costUsd: 0, promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+    }));
+}
+
 /** A pure copy of one run for the database; paths are redacted like everywhere else. */
-export function buildRunRecord(result: Result, events: TraceRecord[], score?: Score): RunRecord {
+export function buildRunRecord(result: Result, events: TraceRecord[], score?: Score, context: RecordContext = {}): RunRecord {
   const traceId = traceIdOf(result);
-  const base = { trace_id: traceId, project_id: PROJECT_ID, attributes: { bug: result.id, outcome: result.outcome } };
+  const bug = result.branch?.parent ?? result.id;
+  const attributes: Record<string, string> = { bug, run: result.id, outcome: result.outcome };
+  if (result.branch !== undefined) {
+    attributes.parent_run = result.branch.parent;
+    attributes.branch_from = result.branch.from;
+  }
+  const base = { trace_id: traceId, project_id: PROJECT_ID, attributes };
+  const inherited = inheritedEvents(context.parentEvents ?? [], result, traceId);
+  if (inherited.length > 0) events = [...inherited, ...events];
 
   // A parent must sort before its child when both start in the same millisecond.
   const depthOf = new Map<string, number>();
@@ -147,12 +193,14 @@ export function buildRunRecord(result: Result, events: TraceRecord[], score?: Sc
     const d = depth(event);
     depthOf.set(event.id, d);
     const isModel = event.kind === "model";
+    const spanAttributes = event.attrs?.inherited === "true" ? { ...attributes, inherited: "true" } : attributes;
     placed.push({
       sortMs: startMs,
       depth: d,
       order: index,
       span: {
         ...base,
+        attributes: spanAttributes,
         span_id: hex(event.id),
         parent_span_id: event.parentId === null ? null : hex(event.parentId),
         kind: KIND[event.kind] as DbKind,
@@ -174,7 +222,10 @@ export function buildRunRecord(result: Result, events: TraceRecord[], score?: Sc
   });
 
   // One extra span per saved attempt, so gaps can look for a passed check and then a passed fix.
+  // A branch from fix reuses the parent's reproduce attempts, so their checks are inherited: gaps
+  // still needs a passed check_reproduce before the branch's own check_fix.
   for (const phase of ["reproduce", "fix"] as const) {
+    const inheritedCheck = phase === "reproduce" && result.branch?.from === "fix";
     for (const attempt of result.attempts[phase]) {
       const verdict = attempt.verdict;
       if (verdict === undefined) continue;
@@ -186,6 +237,7 @@ export function buildRunRecord(result: Result, events: TraceRecord[], score?: Sc
         order: placed.length,
         span: {
           ...base,
+          attributes: inheritedCheck ? { ...attributes, inherited: "true" } : attributes,
           span_id: sha(`${traceId}\0${phase}\0${attempt.n}`).slice(0, 16),
           parent_span_id: null,
           kind: "TOOL",
@@ -265,11 +317,19 @@ function readScore(file: string): Score | undefined {
   }
 }
 
+/** The parent run folder sits next to the branch's; a missing folder simply sends no inherited spans. */
+function parentEventsOf(dir: string, result: Result): TraceRecord[] {
+  const branch = result.branch;
+  if (branch === undefined) return [];
+  return readEvents(path.join(path.dirname(dir), branch.parent, "events.jsonl"));
+}
+
 /** A run without result.json is unfinished, so it cannot be recorded. */
 export function loadRunRecord(dir: string): RunRecord {
   const result = readResult(dir);
   if (result === undefined) throw new Error(`Run ${dir} has no result.json, so it cannot be recorded.`);
-  return buildRunRecord(result, readEvents(path.join(dir, "events.jsonl")), readScore(path.join(dir, "score.json")));
+  const context = { parentEvents: parentEventsOf(dir, result) };
+  return buildRunRecord(result, readEvents(path.join(dir, "events.jsonl")), readScore(path.join(dir, "score.json")), context);
 }
 
 const RAW_TOKEN = "@@ns";
@@ -359,6 +419,32 @@ export function createTrajectDb(env: NodeJS.ProcessEnv = process.env): TrajectDb
       return Array.isArray(rows) ? rows.filter((row): row is Record<string, unknown> => typeof row === "object" && row !== null) : [];
     },
   };
+}
+
+export interface DiffRow {
+  op: string;
+  step_a: string;
+  step_b: string;
+  label_a: string;
+  label_b: string;
+  detail: string;
+}
+
+function cell(value: unknown): string {
+  return value === undefined || value === null ? "" : String(value);
+}
+
+/** `DIFF TRAJECTORIES` answers one row per aligned step, best effort for both traces. */
+export async function diffTrajectories(db: TrajectDb, traceA: string, traceB: string): Promise<DiffRow[]> {
+  const rows = await db.query(`DIFF TRAJECTORIES '${traceA}' VS '${traceB}'`);
+  return rows.map((row) => ({
+    op: cell(row.op),
+    step_a: cell(row.step_a),
+    step_b: cell(row.step_b),
+    label_a: cell(row.label_a),
+    label_b: cell(row.label_b),
+    detail: cell(row.detail),
+  }));
 }
 
 /** `run` and `score` call this: a database failure changes neither the exit code nor a file. */

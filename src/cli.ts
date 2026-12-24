@@ -4,11 +4,11 @@ import { branchState, findUnfinishedBranch, nextBranchName, type BranchSpec } fr
 import { runBug } from "./engine.ts";
 import { DEFAULT_MODEL, ModelUnavailable, createModel, envValue } from "./model.ts";
 import { configurePaths } from "./paths.ts";
-import { checkBench, scoreRun, type ScoreOptions } from "./score.ts";
+import { checkBench, scoreRun, type Score, type ScoreOptions } from "./score.ts";
 import { loadState, readResult, runDir, saveResult, saveState, sha256File, type Result } from "./store.ts";
 import { loadTarget } from "./target.ts";
 import { createTracer } from "./trace.ts";
-import { createTrajectDb, loadRunRecord, recordRun } from "./trajectdb.ts";
+import { createTrajectDb, diffTrajectories, loadRunRecord, recordRun, traceIdOf } from "./trajectdb.ts";
 import type { BranchFrom } from "./types.ts";
 
 const PROJECT = path.resolve(import.meta.dirname, "..");
@@ -171,6 +171,55 @@ async function branch(options: CliOptions): Promise<number> {
   return outcome.code;
 }
 
+function hiddenTests(dir: string): string {
+  try {
+    const score = JSON.parse(readFileSync(path.join(dir, "score.json"), "utf8")) as Score;
+    return score.maintainersTestsPass ? "pass" : "fail";
+  } catch {
+    return "not scored";
+  }
+}
+
+/** A small table, then the database's own diff of the two traces when it is configured. */
+async function compare(options: CliOptions): Promise<number> {
+  const [a, b] = options.positionals;
+  if (a === undefined || b === undefined) throw new Error("Usage: repro-crew compare <a> <b>");
+  const dirA = runDir(options.runsDir, a);
+  const dirB = runDir(options.runsDir, b);
+  const resultA = finalOrThrow(dirA, a);
+  const resultB = finalOrThrow(dirB, b);
+  const rows: string[][] = [
+    ["", a, b],
+    ["outcome", resultA.outcome, resultB.outcome],
+    ["hidden tests", hiddenTests(dirA), hiddenTests(dirB)],
+    ["model", resultA.model, resultB.model],
+    ["cost", `$${resultA.costUsd.toFixed(4)}`, `$${resultB.costUsd.toFixed(4)}`],
+    ["fix attempts", String(resultA.attempts.fix.length), String(resultB.attempts.fix.length)],
+    ["changed files", resultA.changedFiles.join(", ") || "-", resultB.changedFiles.join(", ") || "-"],
+  ];
+  const widths = rows[0]?.map((_, i) => Math.max(...rows.map((row) => (row[i] ?? "").length))) ?? [];
+  for (const row of rows) print(row.map((cell, i) => (i === row.length - 1 ? cell : cell.padEnd(widths[i] ?? 0))).join("  "));
+
+  const db = createTrajectDb(process.env);
+  if (db === undefined) {
+    print("The trajectory diff needs TRAJECTDB_URL; set it to compare the two traces step by step.");
+    return 0;
+  }
+  await recordRun(process.env, dirA, print);
+  await recordRun(process.env, dirB, print);
+  const diffs = await diffTrajectories(db, traceIdOf(resultA), traceIdOf(resultB));
+  const counts: Record<string, number> = {};
+  for (const row of diffs) counts[row.op] = (counts[row.op] ?? 0) + 1;
+  print(`trajectory diff: ${Object.entries(counts).map(([op, n]) => `${op} ${n}`).join(", ") || "no rows"}`);
+  const first = diffs.find((row) => row.op !== "SAME");
+  if (first === undefined) {
+    print("the two trajectories are the same");
+  } else {
+    print(`first difference (${first.op}): ${first.step_a}: ${first.label_a} (${first.detail}) | ${first.step_b}: ${first.label_b}`);
+  }
+  return 0;
+}
+
 function status(options: CliOptions): number {
   const ids = idsIn(options.runsDir);
   if (ids.length === 0) {
@@ -322,7 +371,7 @@ async function sync(options: CliOptions): Promise<number> {
 }
 
 const GAPS_QUERY = [
-  "SELECT t.trace_id AS trace_id, t.attributes->'bug' AS bug, t.cost_usd AS cost_usd",
+  "SELECT t.trace_id AS trace_id, t.attributes->'run' AS run, t.attributes->'bug' AS bug, t.cost_usd AS cost_usd",
   "FROM traces t",
   "INNER JOIN scores c ON t.trace_id = c.trace_id",
   "INNER JOIN scores h ON t.trace_id = h.trace_id",
@@ -338,7 +387,8 @@ async function gaps(): Promise<number> {
   const rows = await db.query(GAPS_QUERY);
   for (const row of rows) {
     const cost = Number(row.cost_usd);
-    print(`${String(row.bug)}  ${String(row.trace_id)}  $${(Number.isFinite(cost) ? cost : 0).toFixed(4)}`);
+    const run = row.run === undefined || row.run === null ? row.bug : row.run;
+    print(`${String(run)}  ${String(row.bug)}  ${String(row.trace_id)}  $${(Number.isFinite(cost) ? cost : 0).toFixed(4)}`);
   }
   if (rows.length === 0) {
     print("No run passed our checks and failed the hidden tests.");
@@ -361,6 +411,7 @@ const USAGE = [
   "  run <target.json> [--fresh]   start or resume a run",
   "  branch <id> --from reproduce|fix [--model <name>] [--note \"...\"]",
   "                                redo a finished run from a saved point",
+  "  compare <a> <b>               two runs side by side, and their traces",
   "  status                        list all runs",
   "  show <id>                     show one finished run",
   "  approve <id>                  approve a checked fix",
@@ -383,6 +434,8 @@ export async function main(argv: string[]): Promise<number> {
       return run(options);
     case "branch":
       return branch(options);
+    case "compare":
+      return compare(options);
     case "status":
       return status(options);
     case "show":
