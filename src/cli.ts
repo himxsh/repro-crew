@@ -1,0 +1,269 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { runBug } from "./engine.ts";
+import { DEFAULT_MODEL, ModelUnavailable, createModel, envValue } from "./model.ts";
+import { checkBench, scoreRun, type ScoreOptions } from "./score.ts";
+import { loadState, readResult, runDir, saveResult, sha256File, type Result } from "./store.ts";
+import { loadTarget } from "./target.ts";
+import { configurePaths } from "./paths.ts";
+import { createTracer } from "./trace.ts";
+
+const PROJECT = path.resolve(import.meta.dirname, "..");
+
+export interface CliOptions {
+  runsDir: string;
+  workDir: string;
+  fresh: boolean;
+  reason?: string;
+  positionals: string[];
+}
+
+export function parseArgs(argv: string[]): CliOptions {
+  const options: CliOptions = { runsDir: path.join(PROJECT, "runs"), workDir: path.join(PROJECT, "work"), fresh: false, positionals: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i] ?? "";
+    if (arg === "--fresh") options.fresh = true;
+    else if (arg === "--runs-dir") options.runsDir = path.resolve(argv[++i] ?? "");
+    else if (arg === "--work-dir") options.workDir = path.resolve(argv[++i] ?? "");
+    else if (arg === "--reason") options.reason = argv[++i] ?? "";
+    else if (arg.startsWith("--")) throw new Error(`Unknown option ${arg}`);
+    else options.positionals.push(arg);
+  }
+  return options;
+}
+
+function loadEnv(): void {
+  const file = path.join(PROJECT, ".env");
+  // process.loadEnvFile keeps variables that are already set.
+  if (existsSync(file)) process.loadEnvFile(file);
+}
+
+function print(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
+function idsIn(runsDir: string): string[] {
+  try {
+    return readdirSync(runsDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && existsSync(path.join(runsDir, entry.name, "state.json")))
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+async function run(options: CliOptions): Promise<number> {
+  const targetFile = options.positionals[0];
+  if (targetFile === undefined) throw new Error("Usage: repro-crew run <target.json> [--fresh]");
+  const modelName = envValue(process.env, "REPRO_MODEL") ?? DEFAULT_MODEL;
+  const { target } = loadTarget(targetFile);
+  const dir = runDir(options.runsDir, target.id);
+  const traceFile = path.join(dir, "events.jsonl");
+  const tracer = createTracer(traceFile);
+  const model = createModel(process.env, tracer);
+  const outcome = await runBug({
+    targetFile,
+    runsDir: options.runsDir,
+    workDir: options.workDir,
+    fresh: options.fresh,
+    model,
+    tracer,
+    traceFile,
+    modelName,
+    log: print,
+  });
+  return outcome.code;
+}
+
+function status(options: CliOptions): number {
+  const ids = idsIn(options.runsDir);
+  if (ids.length === 0) {
+    print("No runs yet.");
+    return 0;
+  }
+  const rows: string[][] = [["id", "outcome", "approval", "resumes", "reason"]];
+  for (const id of ids) {
+    const dir = runDir(options.runsDir, id);
+    const result = readResult(dir);
+    const state = loadState(dir);
+    if (result !== undefined) {
+      rows.push([id, result.outcome, result.approval ?? "-", String(result.resumed), result.reason]);
+    } else {
+      rows.push([id, "running", "-", String(state?.resumed ?? 0), "not finished"]);
+    }
+  }
+  const widths = rows[0]?.map((_, i) => Math.max(...rows.map((row) => (row[i] ?? "").length))) ?? [];
+  for (const row of rows) print(row.map((cell, i) => (i === row.length - 1 ? cell : cell.padEnd(widths[i] ?? 0))).join("  "));
+  return 0;
+}
+
+function finalOrThrow(dir: string, id: string): Result {
+  const result = readResult(dir);
+  if (result === undefined) throw new Error(`Run ${id} has no result.json yet.`);
+  return result;
+}
+
+function show(options: CliOptions): number {
+  const id = options.positionals[0];
+  if (id === undefined) throw new Error("Usage: repro-crew show <id>");
+  const dir = runDir(options.runsDir, id);
+  const result = finalOrThrow(dir, id);
+  print(`id: ${result.id}`);
+  print(`outcome: ${result.outcome}`);
+  print(`reason: ${result.reason}`);
+  print(`approval: ${result.approval ?? "-"}${result.approvalReason ? ` (${result.approvalReason})` : ""}`);
+  print(`model: ${result.model}`);
+  print(`cost: $${result.costUsd.toFixed(4)}, tokens: ${result.tokens.total}`);
+  print(`resumes: ${result.resumed}`);
+  if (result.flags.length > 0) print(`flags:\n  ${result.flags.join("\n  ")}`);
+  print(`reproduce attempts: ${result.attempts.reproduce.length}, fix attempts: ${result.attempts.fix.length}`);
+  for (const attempt of result.attempts.reproduce) {
+    print(`  reproduce ${attempt.n}: ${attempt.verdict?.ok ? "accepted" : `rejected — ${attempt.verdict?.reason ?? "no verdict"}`}`);
+  }
+  for (const attempt of result.attempts.fix) {
+    print(`  fix ${attempt.n}: ${attempt.verdict?.ok ? "accepted" : `rejected — ${attempt.verdict?.reason ?? "no verdict"}`}`);
+  }
+  const quote = result.attempts.reproduce.find((attempt) => attempt.verdict?.ok)?.proposal;
+  if (quote?.kind === "reproduce") print(`quote: ${quote.quote}`);
+  if (result.failure !== undefined) {
+    print(`failure before the fix: ${result.failure.title}: actual ${result.failure.actual ?? "undefined"}, expected ${result.failure.expected ?? "undefined"}`);
+  }
+  if (result.test !== undefined) print(`accepted test (${result.test.path}, ${result.test.sha256}):\n${result.test.content.trim()}`);
+  const scoreFile = path.join(dir, "score.json");
+  if (existsSync(scoreFile)) print(`score.json:\n${readFileSync(scoreFile, "utf8").trim()}`);
+  if (result.patch !== undefined) print(`patch (${result.patchSha256}):\n${result.patch.trim()}`);
+  return 0;
+}
+
+function approve(options: CliOptions): number {
+  const id = options.positionals[0];
+  if (id === undefined) throw new Error("Usage: repro-crew approve <id>");
+  const dir = runDir(options.runsDir, id);
+  const result = finalOrThrow(dir, id);
+  if (result.outcome !== "fixed") throw new Error(`Run ${id} is ${result.outcome}, so there is nothing to approve.`);
+  if (result.approval !== "pending") throw new Error(`Run ${id} was already ${result.approval ?? "decided"}.`);
+  if (result.patchSha256 === undefined || !existsSync(path.join(dir, "change.patch"))) {
+    throw new Error(`Run ${id} has no change.patch to approve.`);
+  }
+  if (sha256File(path.join(dir, "change.patch")) !== result.patchSha256) {
+    throw new Error(`The change.patch of run ${id} changed after the run; refusing to approve it.`);
+  }
+  if (result.test !== undefined) {
+    const ext = path.extname(result.test.path) || ".txt";
+    const testFile = path.join(dir, `test${ext}`);
+    if (!existsSync(testFile) || sha256File(testFile) !== result.test.sha256) {
+      throw new Error(`The test file of run ${id} changed after the run; refusing to approve it.`);
+    }
+  }
+  const decided = { ...result, approval: "approved" as const, approvalAt: new Date().toISOString(), merged: false as const };
+  // The flags are the record's own warnings; the person sees them before the approval line.
+  if (result.flags.length > 0) print(`flags:\n  ${result.flags.join("\n  ")}`);
+  saveResult(dir, decided);
+  print(`Approved run ${id}. Nothing was merged or pushed; apply it yourself with:`);
+  // An absolute path, because the person applies it from the library's own folder.
+  print(`  git apply ${path.join(dir, "change.patch")}`);
+  return 0;
+}
+
+function reject(options: CliOptions): number {
+  const id = options.positionals[0];
+  if (id === undefined) throw new Error("Usage: repro-crew reject <id> --reason \"...\"");
+  const dir = runDir(options.runsDir, id);
+  const result = finalOrThrow(dir, id);
+  if (result.outcome !== "fixed") throw new Error(`Run ${id} is ${result.outcome}, so there is nothing to reject.`);
+  if (result.approval !== "pending") throw new Error(`Run ${id} was already ${result.approval ?? "decided"}.`);
+  if (options.reason === undefined || options.reason.trim() === "") throw new Error("A reason is required: --reason \"...\"");
+  saveResult(dir, {
+    ...result,
+    approval: "rejected",
+    approvalReason: options.reason,
+    approvalAt: new Date().toISOString(),
+    merged: false,
+  });
+  print(`Rejected run ${id}: ${options.reason}`);
+  return 0;
+}
+
+async function score(options: CliOptions): Promise<number> {
+  const id = options.positionals[0];
+  if (id === undefined) throw new Error("Usage: repro-crew score <id>");
+  const dir = runDir(options.runsDir, id);
+  const result = finalOrThrow(dir, id);
+  const truth: ScoreOptions = { workDir: options.workDir };
+  const score = await scoreRun(options.runsDir, id, result.targetFile, truth);
+  if (typeof score === "string") {
+    print(score);
+    return 0;
+  }
+  print(`maintainers' tests pass: ${score.maintainersTestsPass}`);
+  print(`passes: ${score.passes}`);
+  for (const title of score.failures) print(`failure: ${title}`);
+  return 0;
+}
+
+async function checkBenchCommand(options: CliOptions): Promise<number> {
+  const targetFile = options.positionals[0];
+  if (targetFile === undefined) throw new Error("Usage: repro-crew check-bench <target.json>");
+  const outcome = await checkBench(targetFile, { workDir: options.workDir, log: print });
+  print(outcome.pass ? "check-bench: pass" : "check-bench: fail");
+  return outcome.pass ? 0 : 1;
+}
+
+const USAGE = [
+  "Usage: repro-crew <command> [options]",
+  "  run <target.json> [--fresh]   start or resume a run",
+  "  status                        list all runs",
+  "  show <id>                     show one finished run",
+  "  approve <id>                  approve a checked fix",
+  "  reject <id> --reason \"...\"    reject it",
+  "  score <id>                    run the maintainers' tests on our patch",
+  "  check-bench <target.json>     prove a bench target is usable",
+  "  --runs-dir <dir> --work-dir <dir>",
+].join("\n");
+
+export async function main(argv: string[]): Promise<number> {
+  loadEnv();
+  const [command, ...rest] = argv;
+  const options = parseArgs(rest);
+  // Every command reads and writes under runs/, so paths are resolved and redacted the same way.
+  configurePaths(options.workDir);
+  switch (command) {
+    case "run":
+      return run(options);
+    case "status":
+      return status(options);
+    case "show":
+      return show(options);
+    case "approve":
+      return approve(options);
+    case "reject":
+      return reject(options);
+    case "score":
+      return score(options);
+    case "check-bench":
+      return checkBenchCommand(options);
+    case undefined:
+    case "-h":
+    case "--help":
+      print(USAGE);
+      return 0;
+    default:
+      throw new Error(`Unknown command ${command}\n${USAGE}`);
+  }
+}
+
+async function cli(): Promise<void> {
+  try {
+    const code = await main(process.argv.slice(2));
+    process.exitCode = code;
+  } catch (error) {
+    print(error instanceof Error ? error.message : String(error));
+    // A missing service or balance pauses the run; it stays resumable.
+    process.exitCode = error instanceof ModelUnavailable ? 3 : 2;
+  }
+}
+
+if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
+  await cli();
+}

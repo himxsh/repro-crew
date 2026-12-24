@@ -192,6 +192,50 @@ function changeReason(expected: string, actual: string[]): string {
   return `The changed files must be exactly ${JSON.stringify(expected)}, but they are ${JSON.stringify(actual)}.`;
 }
 
+/** The library's package name from its own package.json, if the base tree has one. */
+function packageName(tree: string): string | undefined {
+  let pkg: { name?: unknown };
+  try {
+    pkg = JSON.parse(readFileSync(path.join(tree, "package.json"), "utf8")) as { name?: unknown };
+  } catch {
+    return undefined; // no package.json, or not readable
+  }
+  // Without a name only the node_modules rule applies.
+  return typeof pkg.name === "string" && pkg.name.trim() !== "" ? pkg.name.trim() : undefined;
+}
+
+/**
+ * A quoted string that reaches an installed copy of the library: its own name as a
+ * module ('semver', "semver/ranges/subset", in require, import, import(), require.resolve
+ * or createRequire) or any path through node_modules. Relative imports such as
+ * '../semver' stay allowed, and so does ordinary text such as 'not a semver version'.
+ * A bare `const x = 'semver'` outside an import is refused as well: it can be passed
+ * to require at run time.
+ */
+function installedCopyRef(text: string, name: string | undefined): string | undefined {
+  // Matched anywhere, even in comments: a scanner that tracks strings can be thrown off by a stray quote.
+  if (text.includes("node_modules")) return "node_modules";
+  if (name === undefined) return undefined;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  return new RegExp(`(["'\`])(${escaped}(?:/[^"'\`\\n]*)?)\\1`).exec(text)?.[2];
+}
+
+/** The lines a patch adds; diff headers are not code. */
+function addedLines(patch: string): string {
+  return patch
+    .split("\n")
+    .filter((line) => line.startsWith("+") && !line.startsWith("+++ "))
+    .join("\n");
+}
+
+function installedCopyReason(ref: string, name: string | undefined, what: string): string {
+  const copy =
+    name !== undefined && (ref === name || ref.startsWith(`${name}/`))
+      ? `the installed copy of ${name}`
+      : "a path inside node_modules";
+  return `${what} refers to ${JSON.stringify(ref)}, which is ${copy}. Import the library's own source by relative path instead.`;
+}
+
 export interface ReproArgs {
   target: Target;
   report: string;
@@ -229,6 +273,13 @@ export async function checkReproduction(args: ReproArgs): Promise<Verdict> {
   // The uncollapsed quote: line breaks decide whether a quote character closes a string.
   if (!valueAppearsIn(proposal.quote, proposal.wrongValue)) {
     return fail(`The wrongValue ${JSON.stringify(proposal.wrongValue)} does not appear in the quote ${JSON.stringify(quote)}.`);
+  }
+
+  // Before any test runs: the test may not reach an installed copy of the library.
+  const libraryName = packageName(base.tree);
+  const testRef = installedCopyRef(proposal.content, libraryName);
+  if (testRef !== undefined) {
+    return fail(installedCopyReason(testRef, libraryName, "The test"));
   }
 
   const testSha256 = sha256(proposal.content);
@@ -370,6 +421,13 @@ export async function checkFix(args: FixArgs): Promise<Verdict> {
     }
     if (touched.length > 0) {
       return fail(`The patch changes files outside the source paths (${target.sourcePaths.join(", ")}): ${touched.join(", ")}.`);
+    }
+
+    // Before anything runs, and only added lines: existing code is not blamed for its imports.
+    const libraryName = packageName(base.tree);
+    const fixRef = installedCopyRef(addedLines(patch), libraryName);
+    if (fixRef !== undefined) {
+      return fail(installedCopyReason(fixRef, libraryName, "The fix"));
     }
 
     const testPath = path.join(ws.dir, target.testFile);

@@ -16,3 +16,6 @@ export function requireTag(tags, tag) {
     throw new TypeError(`hasTag returned false for tag ${tag}`);
   }
 }
+
+// The library's own name, in a string: a line a patch does not add must not be blamed.
+export const NAME = "tiny-lib";
