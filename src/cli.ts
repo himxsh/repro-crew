@@ -7,6 +7,7 @@ import { loadState, readResult, runDir, saveResult, sha256File, type Result } fr
 import { loadTarget } from "./target.ts";
 import { configurePaths } from "./paths.ts";
 import { createTracer } from "./trace.ts";
+import { createTrajectDb, loadRunRecord, recordRun } from "./trajectdb.ts";
 
 const PROJECT = path.resolve(import.meta.dirname, "..");
 
@@ -53,6 +54,18 @@ function idsIn(runsDir: string): string[] {
   }
 }
 
+/** Every run folder, so `sync` can say which ones are not finished yet. */
+function foldersIn(runsDir: string): string[] {
+  try {
+    return readdirSync(runsDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
 async function run(options: CliOptions): Promise<number> {
   const targetFile = options.positionals[0];
   if (targetFile === undefined) throw new Error("Usage: repro-crew run <target.json> [--fresh]");
@@ -73,6 +86,8 @@ async function run(options: CliOptions): Promise<number> {
     modelName,
     log: print,
   });
+  // The result is the source of truth; the database copy is sent after it is saved.
+  await recordRun(process.env, dir, print);
   return outcome.code;
 }
 
@@ -199,6 +214,27 @@ async function score(options: CliOptions): Promise<number> {
   print(`maintainers' tests pass: ${score.maintainersTestsPass}`);
   print(`passes: ${score.passes}`);
   for (const title of score.failures) print(`failure: ${title}`);
+  // score.json is saved now, so the record carries the hidden-test score too.
+  await recordRun(process.env, dir, print);
+  return 0;
+}
+
+async function sync(options: CliOptions): Promise<number> {
+  const db = createTrajectDb(process.env);
+  if (db === undefined) throw new Error("TRAJECTDB_URL is not set.");
+  const id = options.positionals[0];
+  const ids = id === undefined ? foldersIn(options.runsDir) : [id];
+  for (const runId of ids) {
+    const dir = runDir(options.runsDir, runId);
+    if (readResult(dir) === undefined) {
+      // An unfinished run is not an error; the next sync picks it up when it is done.
+      print(`skipped ${runId}: not finished (no result.json)`);
+      continue;
+    }
+    const record = loadRunRecord(dir);
+    await db.sendRun(record);
+    print(`synced ${runId}: ${record.spans.length} spans, ${record.scores.length} scores`);
+  }
   return 0;
 }
 
@@ -218,6 +254,7 @@ const USAGE = [
   "  approve <id>                  approve a checked fix",
   "  reject <id> --reason \"...\"    reject it",
   "  score <id>                    run the maintainers' tests on our patch",
+  "  sync [id]                     send runs to TrajectDB (TRAJECTDB_URL)",
   "  check-bench <target.json>     prove a bench target is usable",
   "  --runs-dir <dir> --work-dir <dir>",
 ].join("\n");
@@ -241,6 +278,8 @@ export async function main(argv: string[]): Promise<number> {
       return reject(options);
     case "score":
       return score(options);
+    case "sync":
+      return sync(options);
     case "check-bench":
       return checkBenchCommand(options);
     case undefined:

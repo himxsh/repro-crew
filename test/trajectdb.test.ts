@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
 import test from "node:test";
 import type { Score } from "../src/score.ts";
 import type { Result } from "../src/store.ts";
-import { createTrajectDb, loadRunRecord, traceIdOf, type RunRecord } from "../src/trajectdb.ts";
+import { createTrajectDb, loadRunRecord, recordRun, traceIdOf, type RunRecord } from "../src/trajectdb.ts";
 import type { TraceRecord } from "../src/trace.ts";
-import { makeWorkDir } from "./helpers.ts";
+import { makeWorkDir, PROJECT } from "./helpers.ts";
+
+const CLI = path.join(PROJECT, "src/cli.ts");
 
 const T0 = "2026-12-23T00:00:00.001Z";
 const T1 = "2026-12-23T00:00:00.002Z";
@@ -153,6 +156,26 @@ function writeRun(dir: string, result: Result | undefined, scores: Score | undef
   return dir;
 }
 
+interface Child {
+  code: number | null;
+  stdout: string;
+}
+
+function cli(args: string[], env: NodeJS.ProcessEnv, runsDir: string, workDir: string): Promise<Child> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [CLI, ...args, "--runs-dir", runsDir, "--work-dir", workDir], {
+      cwd: PROJECT,
+      env: { ...env, REPRO_ALLOW_UNSANDBOXED: "1" },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    child.stdout.on("data", (chunk) => (stdout += chunk));
+    child.stderr.on("data", (chunk) => (stdout += chunk));
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code, stdout }));
+  });
+}
+
 test("the record maps events, checks and scores", () => {
   const record = loadRunRecord(writeRun(makeWorkDir("traject-map"), fixtureResult()));
   const traceId = traceIdOf(fixtureResult());
@@ -274,4 +297,51 @@ test("the recorded spans stay in one trace with parent links", () => {
     assert.ok(span.start_ns <= span.end_ns);
     if (span.parent_span_id !== null) assert.ok(ids.has(span.parent_span_id), span.name);
   }
+});
+
+test("sync sends every finished run, skips unfinished ones", async () => {
+  const db = await startFakeDb();
+  const dir = makeWorkDir("traject-cli");
+  const runsDir = path.join(dir, "runs");
+  const env = { ...process.env, TRAJECTDB_URL: db.url };
+  try {
+    writeRun(path.join(runsDir, "tiny"), fixtureResult());
+    mkdirSync(path.join(runsDir, "half"), { recursive: true });
+    writeFileSync(path.join(runsDir, "half", "state.json"), JSON.stringify({ version: 1, id: "half" }));
+
+    const synced = await cli(["sync"], env, runsDir, dir);
+    assert.equal(synced.code, 0, synced.stdout);
+    assert.match(synced.stdout, /synced tiny: 6 spans, 2 scores/);
+    assert.match(synced.stdout, /skipped half: not finished/);
+  } finally {
+    await db.close();
+  }
+});
+
+test("without TRAJECTDB_URL sync fails and nothing is recorded anywhere", async () => {
+  const dir = makeWorkDir("traject-unset");
+  const runsDir = path.join(dir, "runs");
+  writeRun(path.join(runsDir, "tiny"), fixtureResult());
+  const env = { ...process.env };
+  delete env.TRAJECTDB_URL;
+  const synced = await cli(["sync"], env, runsDir, dir);
+  assert.equal(synced.code, 2, synced.stdout);
+  assert.match(synced.stdout, /TRAJECTDB_URL is not set\./);
+});
+
+test("a database that is down changes neither the run folder nor the exit code", async () => {
+  const dir = makeWorkDir("traject-down");
+  const runDirPath = writeRun(path.join(dir, "runs", "tiny"), fixtureResult());
+  const before = readFileSync(path.join(runDirPath, "result.json"), "utf8");
+  const logged: string[] = [];
+  // The same call `run` and `score` make after they finish.
+  await recordRun({ TRAJECTDB_URL: "http://127.0.0.1:1" }, runDirPath, (line) => logged.push(line));
+  assert.equal(logged.length, 1);
+  assert.match(logged[0] ?? "", /^TrajectDB: not recorded — TrajectDB at http:\/\/127\.0\.0\.1:1: /);
+  assert.equal(readFileSync(path.join(runDirPath, "result.json"), "utf8"), before);
+
+  // In `sync` the same failure is an error.
+  const synced = await cli(["sync"], { ...process.env, TRAJECTDB_URL: "http://127.0.0.1:1" }, path.join(dir, "runs"), dir);
+  assert.equal(synced.code, 2, synced.stdout);
+  assert.match(synced.stdout, /TrajectDB at http:\/\/127\.0\.0\.1:1/);
 });
