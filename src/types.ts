@@ -72,6 +72,13 @@ export interface BranchInfo {
   note?: string;
 }
 
+/** A hint from an earlier run of the same library. */
+export interface Lesson {
+  bug: string;
+  phase: "reproduce" | "fix";
+  content: string;
+}
+
 export interface Base {
   key: string;
   suitePasses: number;

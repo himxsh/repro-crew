@@ -1,7 +1,7 @@
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
-import type { BranchInfo, Failure, TestProposal, Verdict } from "./types.ts";
+import type { BranchInfo, Failure, Lesson, TestProposal, Verdict } from "./types.ts";
 import { forSave, resolveSavedTarget, savedTarget } from "./paths.ts";
 
 export interface AgentRecord {
@@ -63,6 +63,7 @@ export interface Result {
   approvalReason?: string;
   approvalAt?: string;
   branch?: BranchInfo;
+  lessons?: Lesson[];
 }
 
 export interface RunState {
@@ -83,6 +84,7 @@ export interface RunState {
   patch?: string;
   changedFiles: string[];
   branch?: BranchInfo;
+  lessons?: Lesson[];
   result?: Result;
 }
 

@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from "node:path";
 import test from "node:test";
 import { loadState, readResult, runDir, saveResult, type Result } from "../src/store.ts";
-import { loadRunRecord, traceIdOf } from "../src/trajectdb.ts";
+import { loadRunRecord, recordRun, traceIdOf } from "../src/trajectdb.ts";
 import { GOOD_QUOTE, GOOD_TEST, makeWorkDir, PROJECT, writeTinyTarget } from "./helpers.ts";
 import { startModelServer, type Scripted } from "./server.ts";
 
@@ -41,19 +41,31 @@ const goodFix: Scripted[] = [
 interface FakeDb {
   url: string;
   requests: { path: string; body: string }[];
+  recall: { memory_id: string; conversation_id: string; agent_name: string; content: string }[];
+  recallStatus: number;
   diffRows: Record<string, unknown>[];
   close(): Promise<void>;
 }
 
 async function startFakeDb(): Promise<FakeDb> {
-  const state: FakeDb = { url: "", requests: [], diffRows: [], close: async () => {} };
+  const state: FakeDb = { url: "", requests: [], recall: [], recallStatus: 200, diffRows: [], close: async () => {} };
   const server = createServer((req, res) => {
     let body = "";
     req.on("data", (chunk) => (body += chunk));
     req.on("end", () => {
       const url = req.url ?? "";
+      if (url.startsWith("/api/v1/memories/recall") && state.recallStatus !== 200) {
+        state.requests.push({ path: url, body });
+        res.writeHead(state.recallStatus, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "recall is down" }));
+        return;
+      }
       state.requests.push({ path: url, body });
       res.writeHead(200, { "content-type": "application/json" });
+      if (url.startsWith("/api/v1/memories/recall")) {
+        res.end(JSON.stringify(state.recall.map((memory, i) => ({ relevance: 1 - i / 10, memory }))));
+        return;
+      }
       if (url.startsWith("/api/v1/query")) {
         res.end(JSON.stringify({ columns: ["op"], rows: state.diffRows }));
         return;
@@ -315,11 +327,136 @@ test("compare prints the table, and the trajectory diff only with TRAJECTDB_URL"
       assert.match(diff.body, new RegExp(`DIFF TRAJECTORIES '${traceIdOf(parentResult)}' VS '${traceIdOf({ ...parentResult, id: "tiny.b1" })}'`));
       // Both runs were recorded before the diff.
       assert.ok(db.requests.some((request) => request.body.includes("parent_run")));
+      assert.equal(db.requests.some((request) => request.path === "/api/v1/memories"), false, "a branch sends no lessons");
     } finally {
       await db.close();
     }
   } finally {
     await server.close();
+  }
+});
+
+test("lessons: the lookup drops the own bug and duplicates, keeps 3, and is not asked again on resume", async () => {
+  const dir = makeWorkDir("branch-lessons");
+  const runsDir = path.join(dir, "runs");
+  const targetFile = writeTinyTarget(dir);
+  const db = await startFakeDb();
+  const memory = (id: string, bug: string, content: string) => ({ memory_id: id, conversation_id: bug, agent_name: "fix", content });
+  db.recall = [
+    memory("m0", "tiny", "this is the bug being judged right now"),
+    memory("m1", "tiny-other", "the suite needs the old test kept"),
+    memory("m2", "tiny-third", "the suite needs the old test kept"),
+    memory("m3", "tiny-fourth", "look at indexOf"),
+    memory("m4", "tiny-fifth", "look at indexOf"),
+    memory("m5", "tiny-sixth", "a fourth lesson that must not be kept"),
+  ];
+  const server = await startModelServer([triageReply, { status: 401 }]);
+  const env = { TRAJECTDB_URL: db.url, REPRO_BASE_URL: server.url };
+  try {
+    const paused = await cli(["run", targetFile], env, runsDir, dir);
+    assert.equal(paused.code, 3, paused.stdout);
+    const state = loadState(runDir(runsDir, "tiny"));
+    assert.deepEqual(state?.lessons?.map((lesson) => lesson.content), [
+      "the suite needs the old test kept",
+      "look at indexOf",
+      "a fourth lesson that must not be kept",
+    ]);
+    const recall = db.requests.filter((request) => request.path.startsWith("/api/v1/memories/recall"));
+    assert.equal(recall.length, 1);
+    const body = JSON.parse(recall[0]?.body ?? "{}") as { query: string; user_id: string; limit: number };
+    assert.equal(body.query, "repro-crew/tiny-lib: Current Behavior");
+    assert.equal(body.user_id, "repro-crew/tiny-lib");
+    assert.equal(body.limit, 10);
+
+    server.push(writeTest, submitRepro, ...goodFix);
+    const resumed = await cli(["run", targetFile], env, runsDir, dir);
+    assert.equal(resumed.code, 0, resumed.stdout);
+    assert.equal(db.requests.filter((request) => request.path.startsWith("/api/v1/memories/recall")).length, 1);
+    const users = server.requests.map((request) => String(request.messages[1]?.content ?? ""));
+    assert.match(users.at(-1) ?? "", /Lessons from earlier bugs in this library/);
+    assert.match(users.at(-1) ?? "", /look at indexOf/);
+    const result = readResult(runDir(runsDir, "tiny"));
+    assert.deepEqual(result?.lessons?.map((lesson) => lesson.bug), ["tiny-other", "tiny-fourth", "tiny-sixth"]);
+    const shown = await cli(["show", "tiny"], env, runsDir, dir);
+    assert.match(shown.stdout, /lessons:\n  \[tiny-other\/fix\] the suite needs/);
+    const dumped = JSON.stringify(db.requests) + JSON.stringify(server.requests);
+    assert.equal(dumped.includes("hidden title must not leak"), false);
+  } finally {
+    await server.close();
+    await db.close();
+  }
+});
+
+test("lessons: a failed lookup is one line, an empty list, and the run goes on", async () => {
+  const dir = makeWorkDir("branch-lessons-fail");
+  const runsDir = path.join(dir, "runs");
+  const targetFile = writeTinyTarget(dir);
+  const db = await startFakeDb();
+  db.recallStatus = 500;
+  const server = await startModelServer([triageReply, writeTest, submitRepro, ...goodFix]);
+  try {
+    const run = await cli(["run", targetFile], { TRAJECTDB_URL: db.url, REPRO_BASE_URL: server.url }, runsDir, dir);
+    assert.equal(run.code, 0, run.stdout);
+    assert.match(run.stdout, /lessons: not looked up — TrajectDB at/);
+    assert.deepEqual(loadState(runDir(runsDir, "tiny"))?.lessons, []);
+    assert.equal(server.requests.some((request) => String(request.messages[1]?.content).includes("Lessons from earlier")), false);
+    const noLessons = readResult(runDir(runsDir, "tiny"))?.lessons;
+    assert.deepEqual(noLessons, []);
+  } finally {
+    await server.close();
+    await db.close();
+  }
+});
+
+test("lessons: a run sends its rejection reasons and the incomplete-fix lesson without hidden test names", async () => {
+  const dir = makeWorkDir("branch-lessons-send");
+  const targetFile = writeTinyTarget(dir);
+  const db = await startFakeDb();
+  const runFolder = runDir(path.join(dir, "runs"), "tiny");
+  mkdirSync(runFolder, { recursive: true });
+  const hidden = "hidden title must not leak";
+  const result: Result = {
+    id: "tiny",
+    targetFile,
+    commit: null,
+    outcome: "fixed",
+    reason: "Both checks passed.",
+    model: "scripted",
+    attempts: {
+      reproduce: [{ n: 1, startedAt: "2026-12-23T00:00:00.000Z", verdict: { ok: false, reason: "the test does not show the bug" } }],
+      fix: [
+        {
+          n: 1,
+          startedAt: "2026-12-23T00:00:10.000Z",
+          verdict: { ok: true, reason: "accepted" },
+          proposal: { kind: "fix", patch: "diff --git a/lib/index.js b/lib/index.js", changedFiles: ["lib/index.js"], summary: "rejects dots" },
+        },
+      ],
+    },
+    changedFiles: ["lib/index.js"],
+    flags: [],
+    costUsd: 0.1,
+    tokens: { prompt: 1, completion: 1, total: 2 },
+    startedAt: "2026-12-23T00:00:00.000Z",
+    finishedAt: "2026-12-23T00:01:00.000Z",
+    resumed: 0,
+    approval: "pending",
+    merged: false,
+  };
+  saveResult(runFolder, result);
+  writeFileSync(path.join(runFolder, "score.json"), JSON.stringify({ maintainersTestsPass: false, passes: 1, failures: [hidden] }));
+  try {
+    await recordRun({ TRAJECTDB_URL: db.url }, runFolder, () => {});
+    const memories = db.requests.filter((request) => request.path === "/api/v1/memories").map((request) => JSON.parse(request.body));
+    assert.deepEqual(memories.map((memory) => memory.agent_name), ["reproduce", "fix"]);
+    assert.equal(memories[0]?.content, "repro-crew/tiny-lib: Current Behavior. A reproduce attempt was rejected: the test does not show the bug");
+    assert.match(String(memories[1]?.content), /The fix passed our checks but failed independent tests.*What it changed: rejects dots/);
+    assert.equal(memories[0]?.user_id, "repro-crew/tiny-lib");
+    assert.equal(memories[0]?.conversation_id, "tiny");
+    assert.ok(memories.every((memory) => memory.tier === "EPISODIC" && memory.memory_id.length === 32));
+    for (const request of db.requests) assert.equal(request.body.includes(hidden), false);
+  } finally {
+    await db.close();
   }
 });
 
@@ -362,6 +499,7 @@ test("a branch's trace starts with the parent's spans at zero cost and records r
     // Only the branch's own spans carry a cost.
     const own = record.spans.filter((span) => span.attributes.inherited === undefined);
     assert.ok(own.some((span) => span.cost_usd > 0));
+    assert.equal(record.lessons.length, 0, "a branch sends no lessons");
   } finally {
     await server.close();
   }
@@ -394,4 +532,5 @@ test("a branch with no parent folder still records its own spans", async () => {
   writeFileSync(path.join(branchDir, "events.jsonl"), `${JSON.stringify({ id: "aaaaaaaa-0000-4000-8000-000000000001", parentId: null, kind: "agent", name: "fix", startedAt: "2026-12-23T00:00:00.000Z", ms: 1, ok: true, attrs: {} })}\n`);
   const record = loadRunRecord(branchDir);
   assert.deepEqual(record.spans.map((span) => span.name), ["fix"]);
+  assert.deepEqual(record.lessons, []);
 });

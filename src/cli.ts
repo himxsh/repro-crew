@@ -8,7 +8,7 @@ import { checkBench, scoreRun, type Score, type ScoreOptions } from "./score.ts"
 import { loadState, readResult, runDir, saveResult, saveState, sha256File, type Result } from "./store.ts";
 import { loadTarget } from "./target.ts";
 import { createTracer } from "./trace.ts";
-import { createTrajectDb, diffTrajectories, loadRunRecord, recordRun, traceIdOf } from "./trajectdb.ts";
+import { createLessonLookup, createTrajectDb, diffTrajectories, loadRunRecord, recordRun, traceIdOf } from "./trajectdb.ts";
 import type { BranchFrom } from "./types.ts";
 
 const PROJECT = path.resolve(import.meta.dirname, "..");
@@ -21,14 +21,16 @@ export interface CliOptions {
   from?: string;
   model?: string;
   note?: string;
+  noLessons: boolean;
   positionals: string[];
 }
 
 export function parseArgs(argv: string[]): CliOptions {
-  const options: CliOptions = { runsDir: path.join(PROJECT, "runs"), workDir: path.join(PROJECT, "work"), fresh: false, positionals: [] };
+  const options: CliOptions = { runsDir: path.join(PROJECT, "runs"), workDir: path.join(PROJECT, "work"), fresh: false, noLessons: false, positionals: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? "";
     if (arg === "--fresh") options.fresh = true;
+    else if (arg === "--no-lessons") options.noLessons = true;
     else if (arg === "--runs-dir") options.runsDir = path.resolve(argv[++i] ?? "");
     else if (arg === "--work-dir") options.workDir = path.resolve(argv[++i] ?? "");
     else if (arg === "--reason") options.reason = argv[++i] ?? "";
@@ -76,7 +78,7 @@ function foldersIn(runsDir: string): string[] {
 
 async function run(options: CliOptions): Promise<number> {
   const targetFile = options.positionals[0];
-  if (targetFile === undefined) throw new Error("Usage: repro-crew run <target.json> [--fresh]");
+  if (targetFile === undefined) throw new Error("Usage: repro-crew run <target.json> [--fresh] [--no-lessons]");
   const modelName = envValue(process.env, "REPRO_MODEL") ?? DEFAULT_MODEL;
   const { target } = loadTarget(targetFile);
   const dir = runDir(options.runsDir, target.id);
@@ -93,6 +95,7 @@ async function run(options: CliOptions): Promise<number> {
     traceFile,
     modelName,
     log: print,
+    lookUpLessons: options.noLessons ? undefined : createLessonLookup(process.env),
   });
   // The result is the source of truth; the database copy is sent after it is saved.
   await recordRun(process.env, dir, print);
@@ -263,6 +266,9 @@ function show(options: CliOptions): number {
   print(`cost: $${result.costUsd.toFixed(4)}, tokens: ${result.tokens.total}`);
   print(`resumes: ${result.resumed}`);
   if (result.flags.length > 0) print(`flags:\n  ${result.flags.join("\n  ")}`);
+  if (result.lessons !== undefined && result.lessons.length > 0) {
+    print(`lessons:\n${result.lessons.map((lesson) => `  [${lesson.bug}/${lesson.phase}] ${lesson.content}`).join("\n")}`);
+  }
   print(`reproduce attempts: ${result.attempts.reproduce.length}, fix attempts: ${result.attempts.fix.length}`);
   for (const attempt of result.attempts.reproduce) {
     print(`  reproduce ${attempt.n}: ${attempt.verdict?.ok ? "accepted" : `rejected — ${attempt.verdict?.reason ?? "no verdict"}`}`);
@@ -408,7 +414,7 @@ async function checkBenchCommand(options: CliOptions): Promise<number> {
 
 const USAGE = [
   "Usage: repro-crew <command> [options]",
-  "  run <target.json> [--fresh]   start or resume a run",
+  "  run <target.json> [--fresh] [--no-lessons]  start or resume a run",
   "  branch <id> --from reproduce|fix [--model <name>] [--note \"...\"]",
   "                                redo a finished run from a saved point",
   "  compare <a> <b>               two runs side by side, and their traces",

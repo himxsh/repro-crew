@@ -70,6 +70,7 @@ export function branchState(
     flags: [],
     changedFiles: [],
     branch: spec,
+    lessons: parentState.lessons ?? parentResult.lessons ?? [],
   };
   if (parentState.prepared === true) state.prepared = true;
   if (parentState.triage !== undefined) state.triage = parentState.triage;

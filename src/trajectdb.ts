@@ -3,9 +3,12 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { envValue } from "./model.ts";
 import { redactPaths } from "./paths.ts";
+import { reportTitle } from "./report.ts";
 import type { Score } from "./score.ts";
 import { readResult, type AttemptRecord, type Result } from "./store.ts";
+import { loadTarget } from "./target.ts";
 import type { TraceRecord } from "./trace.ts";
+import type { Lesson } from "./types.ts";
 
 export type DbKind = "AGENT" | "CHAIN" | "LLM" | "TOOL";
 export type DbStatus = "OK" | "ERROR";
@@ -46,6 +49,16 @@ export interface RunRecord {
   traceId: string;
   spans: DbSpan[];
   scores: DbScore[];
+  /** The lessons of the run, sent as memories so an earlier bug can hint at a later one. */
+  lessons: DbLesson[];
+}
+
+export interface DbLesson {
+  memoryId: string;
+  userId: string;
+  conversationId: string;
+  agentName: "reproduce" | "fix";
+  content: string;
 }
 
 const PROJECT_ID = "repro-crew";
@@ -121,6 +134,58 @@ interface Placed {
 export interface RecordContext {
   /** The parent's trace, so a branch shares the start of the run it branches off. */
   parentEvents?: TraceRecord[];
+  library?: string;
+  reportTitle?: string;
+}
+
+const MAX_LESSON_CHARS = 600;
+
+function lessonId(userId: string, agentName: string, content: string): string {
+  return sha(`${userId}\0${agentName}\0${content}`).slice(0, 32);
+}
+
+/**
+ * What this run learned, one memory per distinct lesson. A branch sends none: a person's
+ * note may carry the answer, so its outcome must not teach later runs.
+ */
+export function lessonsOf(result: Result, library: string, title: string, score?: Score): DbLesson[] {
+  if (result.branch !== undefined || library === "") return [];
+  const lessons: Array<{ phase: "reproduce" | "fix"; content: string }> = [];
+  const seen = new Set<string>();
+  for (const phase of ["reproduce", "fix"] as const) {
+    for (const attempt of result.attempts[phase]) {
+      const verdict = attempt.verdict;
+      if (verdict === undefined || verdict.ok) continue;
+      const content = redactPaths(`${library}: ${title}. A ${phase} attempt was rejected: ${verdict.reason}`);
+      const key = `${phase}\0${content}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      lessons.push({ phase, content });
+    }
+  }
+  const fixed = result.outcome === "fixed";
+  const summary = result.attempts.fix.find((attempt) => attempt.verdict?.ok)?.proposal;
+  if (fixed && score !== undefined && !score.maintainersTestsPass) {
+    const changed = summary?.kind === "fix" ? summary.summary : "";
+    const content = redactPaths(
+      `${library}: ${title}. The fix passed our checks but failed independent tests, so it was incomplete. What it changed: ${changed}`,
+    );
+    const key = `fix\0${content}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      lessons.push({ phase: "fix", content });
+    }
+  }
+  return lessons.map((lesson) => {
+    const content = lesson.content.slice(0, MAX_LESSON_CHARS);
+    return {
+      memoryId: lessonId(library, lesson.phase, content),
+      userId: library,
+      conversationId: result.id,
+      agentName: lesson.phase,
+      content,
+    };
+  });
 }
 
 /** The parent's spans from before the branch point, renumbered and with no cost of their own. */
@@ -285,7 +350,7 @@ export function buildRunRecord(result: Result, events: TraceRecord[], score?: Sc
       source: "UNIT_TEST",
     });
   }
-  return { traceId, spans: placed.map((entry) => entry.span), scores };
+  return { traceId, spans: placed.map((entry) => entry.span), scores, lessons: lessonsOf(result, context.library ?? "", context.reportTitle ?? "", score) };
 }
 
 /** A process killed mid-write leaves a broken last line, which is not a record. */
@@ -324,11 +389,21 @@ function parentEventsOf(dir: string, result: Result): TraceRecord[] {
   return readEvents(path.join(path.dirname(dir), branch.parent, "events.jsonl"));
 }
 
+function targetContext(file: string): { library: string; reportTitle: string } {
+  try {
+    const { target, report } = loadTarget(file);
+    return { library: target.library, reportTitle: reportTitle(report) };
+  } catch {
+    // A published or moved run keeps no usable target; the spans still matter.
+    return { library: "", reportTitle: "" };
+  }
+}
+
 /** A run without result.json is unfinished, so it cannot be recorded. */
 export function loadRunRecord(dir: string): RunRecord {
   const result = readResult(dir);
   if (result === undefined) throw new Error(`Run ${dir} has no result.json, so it cannot be recorded.`);
-  const context = { parentEvents: parentEventsOf(dir, result) };
+  const context = { parentEvents: parentEventsOf(dir, result), ...targetContext(result.targetFile) };
   return buildRunRecord(result, readEvents(path.join(dir, "events.jsonl")), readScore(path.join(dir, "score.json")), context);
 }
 
@@ -350,7 +425,16 @@ function exactJson(value: unknown): string {
 
 export interface TrajectDb {
   sendRun(run: RunRecord): Promise<void>;
+  sendLessons(lessons: DbLesson[]): Promise<void>;
   query(sql: string): Promise<Record<string, unknown>[]>;
+  recallLessons(query: string, userId: string, limit: number): Promise<LessonMemory[]>;
+}
+
+export interface LessonMemory {
+  memoryId: string;
+  conversationId: string;
+  agentName: string;
+  content: string;
 }
 
 /** An error names the server's origin, never its credentials or a query string. */
@@ -406,17 +490,52 @@ export function createTrajectDb(env: NodeJS.ProcessEnv = process.env): TrajectDb
     }
   }
 
+  async function sendLessons(lessons: DbLesson[]): Promise<void> {
+    // The same memory_id replaces the old memory, so sending twice is harmless.
+    for (const lesson of lessons) {
+      await post("memories", {
+        memory_id: lesson.memoryId,
+        tier: "EPISODIC",
+        user_id: lesson.userId,
+        agent_name: lesson.agentName,
+        conversation_id: lesson.conversationId,
+        confidence: 1,
+        salience: 1,
+        content: lesson.content,
+      });
+    }
+  }
+
   return {
     async sendRun(run) {
       for (let i = 0; i < run.spans.length; i += MAX_SPANS) {
         await post("spans/batch?dedup_span_id=1", { spans: run.spans.slice(i, i + MAX_SPANS) });
       }
       if (run.scores.length > 0) await post("scores", { scores: run.scores });
+      await sendLessons(run.lessons);
     },
+    sendLessons,
     async query(sql) {
       const reply = (await post("query", { query: sql })) as { rows?: unknown } | undefined;
       const rows = reply?.rows;
       return Array.isArray(rows) ? rows.filter((row): row is Record<string, unknown> => typeof row === "object" && row !== null) : [];
+    },
+    async recallLessons(query, userId, limit) {
+      const reply = await post("memories/recall", { query, user_id: userId, limit });
+      const memories: LessonMemory[] = [];
+      for (const row of Array.isArray(reply) ? reply : []) {
+        const memory = (row as { memory?: unknown }).memory;
+        if (typeof memory !== "object" || memory === null) continue;
+        const entry = memory as Record<string, unknown>;
+        if (typeof entry.memory_id !== "string" || typeof entry.content !== "string") continue;
+        memories.push({
+          memoryId: entry.memory_id,
+          conversationId: typeof entry.conversation_id === "string" ? entry.conversation_id : "",
+          agentName: typeof entry.agent_name === "string" ? entry.agent_name : "",
+          content: entry.content,
+        });
+      }
+      return memories;
     },
   };
 }
@@ -445,6 +564,36 @@ export async function diffTrajectories(db: TrajectDb, traceA: string, traceB: st
     label_b: cell(row.label_b),
     detail: cell(row.detail),
   }));
+}
+
+/**
+ * The lookup the engine gets as a plain function. A branch is never given one: it copies
+ * its parent's lessons, and a person's note may carry the answer.
+ */
+export function createLessonLookup(
+  env: NodeJS.ProcessEnv = process.env,
+): ((query: string, library: string, targetId: string) => Promise<Lesson[]>) | undefined {
+  if (envValue(env, "TRAJECTDB_URL") === undefined) return undefined;
+  return async (query, library, targetId) => {
+    const db = createTrajectDb(env);
+    if (db === undefined) return [];
+    const memories = await db.recallLessons(query, library, 10);
+    const lessons: Lesson[] = [];
+    const seen = new Set<string>();
+    for (const memory of memories) {
+      // A target's own run would tell the agent how its own bug was judged.
+      if (memory.conversationId === targetId) continue;
+      if (seen.has(memory.content)) continue;
+      seen.add(memory.content);
+      lessons.push({
+        bug: memory.conversationId,
+        phase: memory.agentName === "fix" ? "fix" : "reproduce",
+        content: memory.content.slice(0, MAX_LESSON_CHARS),
+      });
+      if (lessons.length === 3) break;
+    }
+    return lessons;
+  };
 }
 
 /** `run` and `score` call this: a database failure changes neither the exit code nor a file. */
